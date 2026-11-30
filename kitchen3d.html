@@ -59,11 +59,13 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
     <summary>가정한 내용 보기</summary>
     <ul>
       <li>바닥: 동화 진 오리진 어반 밀크티 JB003 (98 × 805 폭리로 표현, 색상은 근사치)</li>
+      <li>벽지: LX Z:IN(LG) 워시크림 7124-03 (따뜻한 아이보리·크림 톤, 미니멀 회벽 질감, 색상은 근사치)</li>
+      <li>문도어·문선 필름: 영림 216 (PW974, 밝은 크림 우드 패턴 무광 필름, 색상은 근사치)</li>
       <li>하부장 도어: 한샘 조슈아라이트 (밝은 우드 세로결, 색상은 근사치). 튀어나온 장 뒷면도 같은 색, 걸레받이 없이 여닫이 도어 4짝</li>
-      <li>예림 포그그레이(색상 근사치): 상부장, 기둥(85 ×2, 600), 팬트리 도어, 2480 벽</li>
+      <li>예림 포그그레이(색상 근사치): 상부장, 기둥(85 ×2, 600), 팬트리 도어, 2480 벽, 냉장고장·키큰장</li>
       <li>타일(밝은 그레이 가로 600 × 세로 1200): 상부장과 하부장 사이 벽, 창문 있는 벽</li>
       <li>하부장 ㄱ자, 깊이 650, 높이 900 (900을 높이로 봤어요)</li>
-      <li>벽쪽: 코너 650 + 싱크 2도어 900 + D/W 600 + 쿡탑 서랍 600 + 양념장 300</li>
+      <li>벽쪽: 코너 650 + 싱크 2도어 900 + 식기세척기 600 + 쿡탑 서랍 600 + 양념장 300</li>
       <li>ㄱ자 꺾인 쪽: 벽에서 3150 (수납 950 ×2 + 3단 서랍 600)</li>
       <li>상부장 전부 플랫 도어, 후드장도 빌트인으로 채움</li>
       <li>상부장 아래 조명 (걸이선반 없음)</li>
@@ -83,6 +85,10 @@ const stage=document.getElementById('stage');
 const scene=new THREE.Scene();
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=0.58;
+renderer.physicallyCorrectLights=true;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 stage.appendChild(renderer.domElement);
@@ -90,80 +96,161 @@ const labelR=new THREE.CSS2DRenderer();
 labelR.domElement.style.position='absolute';labelR.domElement.style.top='0';labelR.domElement.style.pointerEvents='none';
 stage.appendChild(labelR.domElement);
 
+// 실내 IBL 환경맵 (외부 HDRI 없이 반사/재질감 구현)
+{
+  const pmrem=new THREE.PMREMGenerator(renderer), envScene=new THREE.Scene();
+  envScene.background=new THREE.Color(0x363430);
+  const skyPanel=new THREE.Mesh(new THREE.PlaneGeometry(12,6),new THREE.MeshBasicMaterial({color:0x9ea8b4,side:THREE.DoubleSide}));
+  skyPanel.position.set(-8,3,2); skyPanel.rotation.y=Math.PI/2; envScene.add(skyPanel);
+  const ceilSoft=new THREE.Mesh(new THREE.PlaneGeometry(10,8),new THREE.MeshBasicMaterial({color:0xa89f92,side:THREE.DoubleSide}));
+  ceilSoft.position.set(0,6,2); ceilSoft.rotation.x=Math.PI/2; envScene.add(ceilSoft);
+  const warmBounce=new THREE.Mesh(new THREE.PlaneGeometry(14,12),new THREE.MeshBasicMaterial({color:0x3a332b,side:THREE.DoubleSide}));
+  warmBounce.position.set(0,-2,2); warmBounce.rotation.x=-Math.PI/2; envScene.add(warmBounce);
+  scene.environment=pmrem.fromScene(envScene,0.04).texture;
+  pmrem.dispose();
+}
+
 const camera=new THREE.PerspectiveCamera(45,1,0.05,100);
 const controls=new THREE.OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true; controls.target.set(0.1,1.0,0.9);
 controls.maxPolarAngle=Math.PI/2-0.02;
 
-scene.add(new THREE.HemisphereLight(0xffffff,0xb9ad9c,0.65));
-const sun=new THREE.DirectionalLight(0xfff4e6,0.65);
-sun.position.set(5,7,6); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
-Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6});
+scene.add(new THREE.HemisphereLight(0xeef2f8,0x786a5a,0.22));
+const sun=new THREE.DirectionalLight(0xfff0dd,0.9);
+sun.position.set(-7.5,6.0,4.5); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.02;
+Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:0.5,far:24});
 scene.add(sun);
+const kitchenFill=new THREE.PointLight(0xfff0d8,0.7,9,2); kitchenFill.position.set(1.2,2.35,1.8); scene.add(kitchenFill);
+const livingFill=new THREE.PointLight(0xf2f6ff,0.6,10,2); livingFill.position.set(-3.2,2.35,2.4); scene.add(livingFill);
 
-// 바닥: 동화 진 오리진 어반 밀크티 JB003 (98 × 805, 색상은 근사치)
+// 바닥: 동화 진 오리진 어반 밀크티 JB003 (98 × 805, PBR 텍스처 + 요철맵)
 function floorTex(){
-  const W=1024,H=1024, LEN=3.22, ACR=2.94, rows=30, cv=document.createElement('canvas');
-  cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  const W=1024,H=1024, LEN=3.22, ACR=2.94, rows=30, cv=document.createElement('canvas'), bm=document.createElement('canvas');
+  cv.width=bm.width=W; cv.height=bm.height=H; const g=cv.getContext('2d'), bg=bm.getContext('2d');
+  bg.fillStyle='#c8c8c8'; bg.fillRect(0,0,W,H);
   const ph=H/rows, pl=W/4; let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
   for(let r=0;r<rows;r++){
     const off=rnd()*pl;
     for(let i=-1;i<5;i++){
-      const x=i*pl+off, l=58+rnd()*6, s=18+rnd()*8, h=30+rnd()*6;
+      const x=i*pl+off, l=57+rnd()*6, s=18+rnd()*8, h=30+rnd()*6;
       g.fillStyle=`hsl(${h},${s}%,${l}%)`; g.fillRect(x,r*ph,pl,ph);
-      for(let k=0;k<7;k++){ g.strokeStyle=`hsla(${h-4},${s+6}%,${l-10-rnd()*6}%,${0.12+rnd()*0.12})`; g.lineWidth=0.6+rnd();
-        const y=r*ph+rnd()*ph; g.beginPath(); g.moveTo(x,y);
-        for(let t=1;t<=8;t++) g.lineTo(x+pl*t/8, y+(rnd()-0.5)*3); g.stroke(); }
-      g.fillStyle='rgba(80,64,48,.35)'; g.fillRect(x,r*ph,1.2,ph);
+      for(let k=0;k<9;k++){
+        const a=0.1+rnd()*0.14, y=r*ph+rnd()*ph;
+        g.strokeStyle=`hsla(${h-4},${s+6}%,${l-10-rnd()*7}%,${a})`; g.lineWidth=0.6+rnd()*1.1;
+        bg.strokeStyle='rgba(150,150,150,0.35)'; bg.lineWidth=g.lineWidth;
+        g.beginPath(); bg.beginPath(); g.moveTo(x,y); bg.moveTo(x,y);
+        for(let t=1;t<=8;t++){ const ny=y+(rnd()-0.5)*3; g.lineTo(x+pl*t/8,ny); bg.lineTo(x+pl*t/8,ny); }
+        g.stroke(); bg.stroke();
+      }
+      g.fillStyle='rgba(70,56,42,.38)'; g.fillRect(x,r*ph,1.3,ph);
+      bg.fillStyle='#303030'; bg.fillRect(x,r*ph,1.5,ph);
     }
-    g.fillStyle='rgba(80,64,48,.3)'; g.fillRect(0,r*ph,W,1);
+    g.fillStyle='rgba(70,56,42,.32)'; g.fillRect(0,r*ph,W,1.1);
+    bg.fillStyle='#303030'; bg.fillRect(0,r*ph,W,1.3);
   }
-  const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping;
-  t.anisotropy=8; t.repeat.set(11.75/LEN,7.6/ACR); return t;
+  const t=new THREE.CanvasTexture(cv), b=new THREE.CanvasTexture(bm);
+  [t,b].forEach(x=>{x.wrapS=x.wrapT=THREE.RepeatWrapping; x.anisotropy=8; x.repeat.set(11.75/LEN,7.6/ACR);});
+  t.encoding=THREE.sRGBEncoding;
+  return {map:t,bumpMap:b};
 }
-// 하부장 도어: 죠수아 라이트 (밝은 오크계열 세로결, 색상은 근사치)
+// 하부장 도어: 죠수아 라이트 (밝은 오크계열 세로결 + 목재 결 요철)
 function woodTex(){
-  const W=256,H=1024,cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  const W=512,H=1024,cv=document.createElement('canvas'),bm=document.createElement('canvas');
+  cv.width=bm.width=W; cv.height=bm.height=H; const g=cv.getContext('2d'), bg=bm.getContext('2d');
   let seed=11; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
   g.fillStyle='hsl(36,30%,76%)'; g.fillRect(0,0,W,H);
-  for(let k=0;k<70;k++){
-    const x0=rnd()*W, a=0.08+rnd()*0.14, l=58+rnd()*10;
-    g.strokeStyle=`hsla(32,30%,${l}%,${a})`; g.lineWidth=0.6+rnd()*2.2;
-    g.beginPath(); g.moveTo(x0,0);
-    for(let y=0;y<=H;y+=32) g.lineTo(x0+Math.sin(y/140+k)*4+(rnd()-0.5)*1.5,y);
+  bg.fillStyle='#c0c0c0'; bg.fillRect(0,0,W,H);
+  for(let k=0;k<140;k++){
+    const x0=rnd()*W, a=0.07+rnd()*0.14, l=56+rnd()*12, lw=0.6+rnd()*2.2;
+    g.strokeStyle=`hsla(32,30%,${l}%,${a})`; g.lineWidth=lw;
+    bg.strokeStyle=`rgba(120,120,120,${a*1.4})`; bg.lineWidth=lw;
+    g.beginPath(); bg.beginPath(); g.moveTo(x0,0); bg.moveTo(x0,0);
+    for(let y=0;y<=H;y+=32){ const nx=x0+Math.sin(y/140+k)*5+(rnd()-0.5)*1.5; g.lineTo(nx,y); bg.lineTo(nx,y); }
+    g.stroke(); bg.stroke();
+  }
+  const t=new THREE.CanvasTexture(cv), b=new THREE.CanvasTexture(bm);
+  t.anisotropy=b.anisotropy=8; t.encoding=THREE.sRGBEncoding;
+  return {map:t,bumpMap:b};
+}
+// 상판: 엔지니어드 스톤 / 세라믹 미세 마블 텍스처
+function topTex(){
+  const W=512,H=512,cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  let seed=23; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  g.fillStyle='#f4f2ee'; g.fillRect(0,0,W,H);
+  for(let i=0;i<180;i++){ g.fillStyle=`rgba(215,210,202,${0.05+rnd()*0.07})`; g.beginPath(); g.arc(rnd()*W,rnd()*H,6+rnd()*26,0,7); g.fill(); }
+  for(let k=0;k<12;k++){
+    g.strokeStyle=`rgba(182,176,166,${0.12+rnd()*0.15})`; g.lineWidth=0.7+rnd()*1.5;
+    let x=rnd()*W, y=rnd()*H; g.beginPath(); g.moveTo(x,y);
+    for(let s=0;s<14;s++){ x+=(rnd()-0.35)*45; y+=(rnd()-0.5)*35; g.lineTo(x,y); }
     g.stroke();
   }
-  const t=new THREE.CanvasTexture(cv); t.anisotropy=8; return t;
+  const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(2,2); t.anisotropy=8; t.encoding=THREE.sRGBEncoding;
+  return t;
 }
-// 타일: 밝은 그레이 대형 타일 600×1200 (처음 사진 기준 근사치)
-let _tileCv=null;
+// 벽지: LX Z:IN(LG) 워시크림 7124-03 (따뜻한 크림·아이보리 톤 + 미니멀 회벽 질감)
+function wallTex(){
+  const W=512,H=512,cv=document.createElement('canvas'),bm=document.createElement('canvas');
+  cv.width=bm.width=W; cv.height=bm.height=H; const g=cv.getContext('2d'), bg=bm.getContext('2d');
+  let seed=31; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  g.fillStyle='#f4eee3'; g.fillRect(0,0,W,H);
+  bg.fillStyle='#c4c4c4'; bg.fillRect(0,0,W,H);
+  for(let i=0;i<320;i++){
+    const x=rnd()*W, y=rnd()*H, r=10+rnd()*36;
+    g.fillStyle=rnd()>0.5?'rgba(255,252,246,0.08)':'rgba(224,215,200,0.07)';
+    g.beginPath(); g.arc(x,y,r,0,7); g.fill();
+    bg.fillStyle=rnd()>0.5?'rgba(220,220,220,0.12)':'rgba(145,145,145,0.12)';
+    bg.beginPath(); bg.arc(x,y,r*0.7,0,7); bg.fill();
+  }
+  const img=bg.getImageData(0,0,W,H);
+  for(let i=0;i<img.data.length;i+=4){ const d=(rnd()-0.5)*22; img.data[i]=img.data[i+1]=img.data[i+2]=Math.max(0,Math.min(255,img.data[i]+d)); }
+  bg.putImageData(img,0,0);
+  const t=new THREE.CanvasTexture(cv), b=new THREE.CanvasTexture(bm);
+  [t,b].forEach(x=>{x.wrapS=x.wrapT=THREE.RepeatWrapping; x.repeat.set(3,3); x.anisotropy=4;});
+  t.encoding=THREE.sRGBEncoding;
+  return {map:t,bumpMap:b};
+}
+function steelRoughTex(){
+  const W=256,H=256,cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  g.fillStyle='#4a4a4a'; g.fillRect(0,0,W,H);
+  for(let y=0;y<H;y+=2){ g.fillStyle=y%4===0?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.08)'; g.fillRect(0,y,W,1); }
+  const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(2,2); return t;
+}
+// 타일: 밝은 그레이 대형 타일 600×1200 + 줄눈 요철
+let _tileCv=null, _tileBm=null;
 function tileCanvas(){
-  if(_tileCv) return _tileCv;
-  const W=256,H=512,cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  if(_tileCv) return {c:_tileCv,b:_tileBm};
+  const W=256,H=512,cv=document.createElement('canvas'),bm=document.createElement('canvas');
+  cv.width=bm.width=W; cv.height=bm.height=H; const g=cv.getContext('2d'), bg=bm.getContext('2d');
   let seed=5; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
   g.fillStyle='hsl(36,7%,80%)'; g.fillRect(0,0,W,H);
-  for(let i=0;i<260;i++){ const r=8+rnd()*40; g.fillStyle=`hsla(36,6%,${74+rnd()*10}%,0.12)`; g.beginPath(); g.arc(rnd()*W,rnd()*H,r,0,7); g.fill(); }
-  g.fillStyle='hsl(36,5%,88%)'; g.fillRect(0,0,W,2); g.fillRect(0,0,2,H);
-  return _tileCv=cv;
+  bg.fillStyle='#dcdcdc'; bg.fillRect(0,0,W,H);
+  for(let i=0;i<260;i++){ const r=8+rnd()*40; g.fillStyle=`hsla(36,6%,${73+rnd()*11}%,0.13)`; g.beginPath(); g.arc(rnd()*W,rnd()*H,r,0,7); g.fill(); }
+  g.fillStyle='hsl(36,5%,88%)'; g.fillRect(0,0,W,2.5); g.fillRect(0,0,2.5,H);
+  bg.fillStyle='#383838'; bg.fillRect(0,0,W,3); bg.fillRect(0,0,3,H);
+  return {c:_tileCv=cv, b:_tileBm=bm};
 }
 function tileMat(w,h){
-  const t=new THREE.CanvasTexture(tileCanvas()); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8;
-  t.repeat.set(w/0.6,h/1.2);
-  return new THREE.MeshStandardMaterial({map:t,roughness:.45});
+  const {c,b}=tileCanvas(), t=new THREE.CanvasTexture(c), bm=new THREE.CanvasTexture(b);
+  [t,bm].forEach(x=>{x.wrapS=x.wrapT=THREE.RepeatWrapping; x.anisotropy=8; x.repeat.set(w/0.6,h/1.2);});
+  t.encoding=THREE.sRGBEncoding;
+  return new THREE.MeshPhysicalMaterial({map:t,bumpMap:bm,bumpScale:0.004,roughness:.34,clearcoat:.18,clearcoatRoughness:.35});
 }
 // materials
+const _fl=floorTex(), _wd=woodTex(), _wl=wallTex();
 const M={
-  floor:new THREE.MeshStandardMaterial({map:floorTex(),roughness:.55}),
-  wall:new THREE.MeshStandardMaterial({color:0xf1ebdf,roughness:.95}),
-  tile:new THREE.MeshStandardMaterial({color:0xcfcac2,roughness:.6}),
-  wood:new THREE.MeshStandardMaterial({map:woodTex(),roughness:.6}),
-  carcass:new THREE.MeshStandardMaterial({color:0xe4e1dc,roughness:.8}),
-  upper:new THREE.MeshStandardMaterial({color:0xc6c5c0,roughness:.7}), // 예림 포그그레이 (근사치)
-  top:new THREE.MeshStandardMaterial({color:0xf3f2ef,roughness:.35}),
-  steel:new THREE.MeshStandardMaterial({color:0xbfc3c7,metalness:.8,roughness:.3}),
-  black:new THREE.MeshStandardMaterial({color:0x1b1b1d,roughness:.15,metalness:.2}),
-  kick:new THREE.MeshStandardMaterial({color:0x6e6a64,roughness:.8}),
-  shelf:new THREE.MeshStandardMaterial({color:0xcfc9bf,roughness:.6}),
+  floor:new THREE.MeshStandardMaterial({map:_fl.map,bumpMap:_fl.bumpMap,bumpScale:0.004,roughness:.48,metalness:.02}),
+  wall:new THREE.MeshStandardMaterial({map:_wl.map,bumpMap:_wl.bumpMap,bumpScale:0.002,roughness:.88}),
+  tile:new THREE.MeshStandardMaterial({color:0xcfcac2,roughness:.5}),
+  wood:new THREE.MeshStandardMaterial({map:_wd.map,bumpMap:_wd.bumpMap,bumpScale:0.003,roughness:.46,metalness:.02}),
+  carcass:new THREE.MeshStandardMaterial({color:0xe4e1dc,roughness:.75}),
+  upper:new THREE.MeshStandardMaterial({color:0xc9c4bc,roughness:.62,metalness:.02}), // 예림 포그그레이 (무광 PET 웜그레이, 근사치)
+  top:new THREE.MeshPhysicalMaterial({map:topTex(),roughness:.22,clearcoat:.35,clearcoatRoughness:.25}),
+  steel:new THREE.MeshStandardMaterial({color:0xc4c8cc,metalness:.88,roughness:.26,roughnessMap:steelRoughTex()}),
+  black:new THREE.MeshPhysicalMaterial({color:0x161618,roughness:.08,metalness:.15,clearcoat:.85,clearcoatRoughness:.08}),
+  kick:new THREE.MeshStandardMaterial({color:0x6e6a64,roughness:.75}),
+  shelf:new THREE.MeshStandardMaterial({color:0xcfc9bf,roughness:.52}),
+  cotta:new THREE.MeshStandardMaterial({color:0xf0eee9,roughness:.52,metalness:.08}), // 코타 화이트 (무광)
   led:new THREE.MeshBasicMaterial({color:0xfff3c4})
 };
 function box(w,h,d,mat,x,y,z,parent){ // x,y,z = min corner
@@ -195,7 +282,7 @@ function hDrawers(axis,plane,a0,a1,y0,y1,n,mat){
 
 const H=0.9, KICK=0.1, TOP=0.03, D1=0.65;
 const C=0.65;                         // corner (ㄱ자 꺾이는 부분)
-const runParts=[['싱크 하부 2도어',0.9,'d2'],['D/W',0.6,'dw'],['쿡탑 하부 서랍',0.6,'dr'],['양념장 300',0.3,'d1']];
+const runParts=[['싱크 하부 2도어',0.9,'d2'],['식기세척기',0.6,'dw'],['쿡탑 하부 서랍',0.6,'dr'],['양념장 300',0.3,'d1']];
 const L=C+runParts.reduce((s,p)=>s+p[1],0);   // 벽쪽 길이
 const LEGZ1=3.15;                     // ㄱ자 다리 끝 (벽에서 3150)
 
@@ -203,13 +290,33 @@ const LEGZ1=3.15;                     // ㄱ자 다리 끝 (벽에서 3150)
 const walls=new THREE.Group(); scene.add(walls);
 box(L+8.7,0.02,7.6,M.floor,-6.2,-0.02,-0.1);
 const frameMat=new THREE.MeshStandardMaterial({color:0xf2efe8,roughness:.5});
-const glass=new THREE.MeshStandardMaterial({color:0x9fb3c2,roughness:.1,metalness:.1,transparent:true,opacity:.75});
+const glass=new THREE.MeshPhysicalMaterial({color:0x9fb3c2,roughness:.05,metalness:.05,transparent:true,opacity:.42,clearcoat:1.0,reflectivity:.9});
 box(L+1.78,2.45,0.1,M.wall,-1.65,0,-0.1,walls);
 // 기둥 (폭 85, 깊이 650)
 box(0.085,2.45,D1,M.upper,-0.085,0,0,walls);
 label('기둥 85',-0.0425,1.9,D1+0.05);
 // 팬트리 (기둥과 면 맞춤, 깊이 650)
-const doorMat=new THREE.MeshStandardMaterial({color:0xe9e4da,roughness:.6});
+// 문도어·문선 필름: 영림 216 (PW974, 밝은 크림 우드 패턴 무광 필름)
+function film216Tex(){
+  const W=256,H=1024,cv=document.createElement('canvas'),bm=document.createElement('canvas');
+  cv.width=bm.width=W; cv.height=bm.height=H; const g=cv.getContext('2d'), bg=bm.getContext('2d');
+  let seed=47; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  g.fillStyle='hsl(36,24%,87%)'; g.fillRect(0,0,W,H);
+  bg.fillStyle='#c8c8c8'; bg.fillRect(0,0,W,H);
+  for(let k=0;k<110;k++){
+    const x0=rnd()*W, a=0.05+rnd()*0.09, l=72+rnd()*9, lw=0.5+rnd()*1.6;
+    g.strokeStyle=`hsla(34,22%,${l}%,${a})`; g.lineWidth=lw;
+    bg.strokeStyle=`rgba(140,140,140,${a*1.4})`; bg.lineWidth=lw;
+    g.beginPath(); bg.beginPath(); g.moveTo(x0,0); bg.moveTo(x0,0);
+    for(let y=0;y<=H;y+=32){ const nx=x0+Math.sin(y/160+k)*3+(rnd()-0.5)*1.2; g.lineTo(nx,y); bg.lineTo(nx,y); }
+    g.stroke(); bg.stroke();
+  }
+  const t=new THREE.CanvasTexture(cv), b=new THREE.CanvasTexture(bm);
+  t.anisotropy=b.anisotropy=8; t.encoding=THREE.sRGBEncoding;
+  return {map:t,bumpMap:b};
+}
+const _f216=film216Tex();
+const doorMat=new THREE.MeshStandardMaterial({map:_f216.map,bumpMap:_f216.bumpMap,bumpScale:0.002,roughness:.56});
 const PX0=-1.05, PX1=-0.085, PDW=(PX1-PX0)/2;
 box(PX1-PX0,0.23,D1,M.upper,PX0,2.22,0,walls);
 box(PDW-0.006,2.2,0.03,M.upper,PX0+0.003,0.02,D1-0.03);
@@ -224,9 +331,9 @@ label('열린 공간',PX0-1.3,0.1,1.2,'dim');
 // 기둥 600 옆 안방 문 (기둥 앞면에서 650 뒤, 뒷벽 라인)
 const AX1=PX0-0.6, AW=1.05, AX0=AX1-AW;
 box(AW,2.45-2.1,0.1,M.wall,AX0,2.1,-0.1,walls);
-box(0.04,2.1,0.12,M.carcass,AX0,0,-0.11,walls);
-box(0.04,2.1,0.12,M.carcass,AX1-0.04,0,-0.11,walls);
-box(AW,0.04,0.12,M.carcass,AX0,2.06,-0.11,walls);
+box(0.04,2.1,0.12,doorMat,AX0,0,-0.11,walls);
+box(0.04,2.1,0.12,doorMat,AX1-0.04,0,-0.11,walls);
+box(AW,0.04,0.12,doorMat,AX0,2.06,-0.11,walls);
 box(AW-0.08,2.06,0.04,doorMat,AX0+0.04,0,-0.07,walls);
 box(0.12,0.02,0.04,M.steel,AX0+0.08,1.0,-0.03,walls);
 label('안방 문',(AX0+AX1)/2,1.6,0.05);
@@ -277,10 +384,10 @@ const EX=L+0.03+DL*S, EZ=1.7+DL*S;
 const seg=new THREE.Group(); seg.position.set(EX,0,EZ); seg.rotation.y=-3*Math.PI/4; walls.add(seg);
 box(2.48,2.45,0.1,M.upper,0,0,-0.1,seg);
 const DW=0.72, DX=2.48;
-box(DW,2.45-2.1,0.1,M.wall,DX,2.1,-0.1,seg);
-box(0.04,2.1,0.12,frameMat,DX,0,-0.11,seg);
-box(0.04,2.1,0.12,frameMat,DX+DW-0.04,0,-0.11,seg);
-box(DW,0.04,0.12,frameMat,DX,2.06,-0.11,seg);
+box(DW,2.45-2.1,0.1,M.upper,DX,2.1,-0.1,seg);
+box(0.04,2.1,0.12,doorMat,DX,0,-0.11,seg);
+box(0.04,2.1,0.12,doorMat,DX+DW-0.04,0,-0.11,seg);
+box(DW,0.04,0.12,doorMat,DX,2.06,-0.11,seg);
 box(DW-0.08,2.06,0.04,doorMat,DX+0.04,0,-0.07,seg);
 box(0.12,0.02,0.04,M.steel,DX+DW-0.22,1.0,-0.03,seg);
 // 세탁실 (폭 1750 × 깊이 1300, 문 뒤쪽)
@@ -293,9 +400,9 @@ const SDW=0.72, SD1=-0.1, SD0=SD1-SDW;
 box(0.1,2.45,SD0-(-0.1-LD),M.wall,LX0-0.1,0,-0.1-LD,seg);
 // (옆벽이 2480 벽 두께 안으로 들어가지 않도록 끝부분 제거)
 box(0.1,2.45-2.1,SDW,M.wall,LX0-0.1,2.1,SD0,seg);
-box(0.12,2.1,0.04,M.carcass,LX0-0.11,0,SD0,seg);
-box(0.12,2.1,0.04,M.carcass,LX0-0.11,0,SD1-0.04,seg);
-box(0.12,0.04,SDW,M.carcass,LX0-0.11,2.06,SD0,seg);
+box(0.12,2.1,0.04,doorMat,LX0-0.11,0,SD0,seg);
+box(0.12,2.1,0.04,doorMat,LX0-0.11,0,SD1-0.04,seg);
+box(0.12,0.04,SDW,doorMat,LX0-0.11,2.06,SD0,seg);
 box(0.04,2.06,SDW-0.08,doorMat,LX0-0.07,0,SD0+0.04,seg);
 box(0.04,0.02,0.12,M.steel,LX0-0.03,1.0,SD0+0.08,seg);
 box(0.1,2.45,LD,M.wall,LX0+LW,0,-0.1-LD,seg);
@@ -323,8 +430,8 @@ box(FX1-TX0,2.45,0.1,M.wall,TX0,0,P.z+FD,walls);
 box(0.1,2.45,7.5-(P.z+FD+0.1),M.wall,TX0,0,P.z+FD+0.1,walls);
 box(GAP,2.45,FD+0.1,M.upper,FX1,0,P.z,walls);
 label('160',P.x-GAP/2,2.0,P.z-0.05,'dim');
-const fcab=new THREE.MeshStandardMaterial({color:0xdcd8d1,roughness:.6});
-const panel=new THREE.MeshStandardMaterial({color:0xe9e3d7,roughness:.45});
+const fcab=M.upper;
+const panel=M.cotta; // 삼성 비스포크 코타 화이트 (무광)
 box(SIDE,2.45,FD,fcab,FX0,0,FZ0); box(SIDE,2.45,FD,fcab,FX1-SIDE,0,FZ0);
 box(FW,2.45-1.9,FD-0.02,fcab,FX0+SIDE,1.9,FZ0+0.02);
 function pf(x0,x1,y0,y1,mat){box(x1-x0-0.006,y1-y0-0.006,0.02,mat,x0+0.003,y0+0.003,FZ0);}
@@ -372,12 +479,12 @@ box(0.012,WY1-WY0-0.08,0.03,frameMat,L-0.035,WY0+0.04,(WZ0+WZ1)/2-0.015,walls);
 label('창문',L-0.1,WY1+0.1,(WZ0+WZ1)/2);
 
 // ---- back run + ㄱ자 leg
-box(L,KICK,D1-0.06,M.kick,0,0,0);
+box(L,KICK,D1-0.06,M.wood,0,0,0);
 box(L,H-TOP-KICK,D1-0.02,M.carcass,0,KICK,0);
 box(L,TOP,D1,M.top,0,H-TOP,0);
 // 상부장과 하부장 사이 벽 타일
 box(L+0.03,1.5-H,0.006,tileMat(L+0.03,1.5-H),0,H,0);
-box(C-0.06,KICK,LEGZ1-D1,M.kick,0,0,D1);
+box(C-0.06,KICK,LEGZ1-D1,M.wood,0,0,D1);
 box(C-0.02,H-TOP-KICK,LEGZ1-D1,M.carcass,0,KICK,D1);
 box(C+0.02,TOP,LEGZ1-D1+0.01,M.top,-0.02,H-TOP,D1);
 box(C+0.02,H-TOP,0.03,M.wood,-0.02,0,LEGZ1);   // 끝 마감 패널 (조슈아라이트)
@@ -394,7 +501,7 @@ runParts.forEach(([name,w,kind])=>{
   const y0=KICK,y1=H-TOP,z=D1-0.02;
   if(kind==='d2') fronts('z+',z,x,x+w,y0,y1,[1,1],M.wood);
   if(kind==='d1') fronts('z+',z,x,x+w,y0,y1,[1],M.wood);
-  if(kind==='dw') fronts('z+',z,x,x+w,y0,y1,[1],M.wood);
+  if(kind==='dw') fronts('z+',z,x,x+w,y0,y1,[1],M.cotta);
   if(kind==='dr') hDrawers('z+',z,x,x+w,y0,y1,3,M.wood);
   if(kind==='d2') sinkX=x+w/2;
   if(kind==='dr') cookX=x+w/2;
@@ -442,7 +549,7 @@ box(hoodW-0.02,0.015,UD-0.04,M.steel,hx0+0.01,UY0-0.015,0.01,upper);
 // LED (초록)
 [[0.1,hx0/2-0.1],[hx0/2+0.1,hx0-0.1]].forEach(([a,b])=>{
   box(b-a,0.01,0.02,M.led,a,UY0-0.01,UD-0.08,upper);
-  const pl=new THREE.PointLight(0xfff0c8,0.35,1.2); pl.position.set((a+b)/2,1.4,0.25); upper.add(pl);
+  const pl=new THREE.PointLight(0xfff0c8,0.7,1.6,2); pl.position.set((a+b)/2,1.4,0.25); upper.add(pl);
 });
 const upperLabels=[
   label('상부장',hx0/4,2.0,0.4),label('상부장',hx0*0.75,2.0,0.4),
