@@ -23,8 +23,13 @@ html{height:100%; scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden}
 #stage{position:absolute;inset:0}
 #stage canvas{display:block}
-.panel{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top,0px));max-width:min(340px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.55}
-.panel h1{font-size:16px;font-weight:600;margin:0 0 4px}
+.panel{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top,0px));max-width:min(340px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.55}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.panel h1{font-size:15px;font-weight:600;margin:0}
+#tPanel{font-size:11.5px;padding:3px 8px;flex-shrink:0}
+.panel-body{margin-top:6px}
+.panel.collapsed{padding:8px 12px}
+.panel.collapsed .panel-body{display:none}
 .panel p{margin:0 0 10px;color:var(--muted)}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 button{font:inherit;font-size:12.5px;padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
@@ -46,8 +51,12 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
 </head>
 <body>
 <div id="stage"></div>
-<div class="panel">
-  <h1>주방 3D 모델 (스케치 기준)</h1>
+<div class="panel" id="panel">
+  <div class="panel-head">
+    <h1>주방 3D 모델 (스케치 기준)</h1>
+    <button id="tPanel" type="button" aria-expanded="true">접기</button>
+  </div>
+  <div class="panel-body">
   <p>손 스케치를 바탕으로 만든 개략 모델이에요. 치수 표시가 없는 부분은 일반적인 크기로 가정했어요.</p>
   <div class="row" role="group" aria-label="시점">
     <button data-view="persp" aria-pressed="true">투시도</button>
@@ -70,7 +79,7 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
       <li>문도어·문선 필름: 영림 216 (PW974, 밝은 크림 우드 패턴 무광 필름, 색상은 근사치)</li>
       <li>하부장 도어: 한샘 조슈아라이트 (밝은 우드 세로결, 색상은 근사치). 튀어나온 장 뒷면도 같은 색, 걸레받이 없이 여닫이 도어 4짝</li>
       <li>예림 포그그레이(색상 근사치): 상부장, 기둥(85 ×2, 600), 팬트리 도어, 2480 벽, 냉장고장·키큰장</li>
-      <li>타일(밝은 그레이 가로 600 × 세로 1200): 상부장과 하부장 사이 벽, 창문 있는 벽</li>
+      <li>타일: PH 612011M (600 × 1200 무광 포세린, 색상은 근사치) — 상부장과 하부장 사이 벽, 창문 있는 벽</li>
       <li>하부장 ㄱ자, 깊이 650, 높이 900 (900을 높이로 봤어요)</li>
       <li>벽쪽: 코너 650 + 싱크 2도어 900 + 식기세척기 600 + 쿡탑 서랍 600 + 양념장 300</li>
       <li>ㄱ자 꺾인 쪽: 벽에서 3150 (수납 950 ×2 + 3단 서랍 600)</li>
@@ -80,6 +89,7 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
       <li>오른쪽 벽: 길이 약 1700 → 45도 벽 640 → 90도 꺾인 벽 2480 → 세탁실 문 720(뒤로 세탁실 1750 × 1300, 세탁기+건조기 직렬, 2480 벽과 맞닿는 옆벽에 문 하나 더) → 45도 안쪽으로 꺾임 → 160 뒤 냉장고장(벽 안으로 넣어 앞면이 벽과 일치, 내부 1741 × 700, 비스포크 4도어 912 + 김치플러스 4도어 795, 위는 수납장, 왼쪽은 안방문 라인까지 키큰장, 거기서부터 복도). 창문 800 × 400(가로로 긴 창), 바닥에서 1250 위</li>
     </ul>
   </details>
+  </div>
 </div>
 <div class="hint">드래그 회전 · 휠/핀치 위치 확대 · 더블클릭(탭) 시점 이동 · 방향키/WASD 이동</div>
 <div class="dpad" aria-label="시점 이동 가상키">
@@ -235,17 +245,18 @@ function steelRoughTex(){
   for(let y=0;y<H;y+=2){ g.fillStyle=y%4===0?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.08)'; g.fillRect(0,y,W,1); }
   const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(2,2); return t;
 }
-// 타일: 밝은 그레이 대형 타일 600×1200 + 줄눈 요철
+// 타일: PH 612011M (600×1200 무광 포세린 스톤/시멘트 질감 + 줄눈 요철)
 let _tileCv=null, _tileBm=null;
 function tileCanvas(){
   if(_tileCv) return {c:_tileCv,b:_tileBm};
   const W=256,H=512,cv=document.createElement('canvas'),bm=document.createElement('canvas');
   cv.width=bm.width=W; cv.height=bm.height=H; const g=cv.getContext('2d'), bg=bm.getContext('2d');
   let seed=5; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
-  g.fillStyle='hsl(36,7%,80%)'; g.fillRect(0,0,W,H);
+  g.fillStyle='hsl(36,10%,84%)'; g.fillRect(0,0,W,H);
   bg.fillStyle='#dcdcdc'; bg.fillRect(0,0,W,H);
-  for(let i=0;i<260;i++){ const r=8+rnd()*40; g.fillStyle=`hsla(36,6%,${73+rnd()*11}%,0.13)`; g.beginPath(); g.arc(rnd()*W,rnd()*H,r,0,7); g.fill(); }
-  g.fillStyle='hsl(36,5%,88%)'; g.fillRect(0,0,W,2.5); g.fillRect(0,0,2.5,H);
+  for(let i=0;i<260;i++){ const r=8+rnd()*40; g.fillStyle=`hsla(36,8%,${77+rnd()*10}%,0.12)`; g.beginPath(); g.arc(rnd()*W,rnd()*H,r,0,7); g.fill(); }
+  for(let i=0;i<180;i++){ g.fillStyle=`rgba(165,158,148,${0.04+rnd()*0.06})`; g.fillRect(rnd()*W,rnd()*H,1+rnd()*2,1+rnd()*2); }
+  g.fillStyle='hsl(36,6%,88%)'; g.fillRect(0,0,W,2.5); g.fillRect(0,0,2.5,H);
   bg.fillStyle='#383838'; bg.fillRect(0,0,W,3); bg.fillRect(0,0,3,H);
   return {c:_tileCv=cv, b:_tileBm=bm};
 }
@@ -253,7 +264,7 @@ function tileMat(w,h){
   const {c,b}=tileCanvas(), t=new THREE.CanvasTexture(c), bm=new THREE.CanvasTexture(b);
   [t,bm].forEach(x=>{x.wrapS=x.wrapT=THREE.RepeatWrapping; x.anisotropy=8; x.repeat.set(w/0.6,h/1.2);});
   t.encoding=THREE.sRGBEncoding;
-  return new THREE.MeshPhysicalMaterial({map:t,bumpMap:bm,bumpScale:0.004,roughness:.34,clearcoat:.18,clearcoatRoughness:.35,envMapIntensity:.3});
+  return new THREE.MeshStandardMaterial({map:t,bumpMap:bm,bumpScale:0.004,roughness:.72,metalness:.02,envMapIntensity:.2});
 }
 // materials
 const _fl=floorTex(), _wd=woodTex(), _wl=wallTex();
@@ -512,10 +523,16 @@ box(0.01,WY1-WY0-0.16,(WZ1-WZ0)/2-0.12,glass,L-0.03,WY0+0.08,(WZ0+WZ1)/2+0.04,wa
 box(0.012,WY1-WY0-0.08,0.03,frameMat,L-0.035,WY0+0.04,(WZ0+WZ1)/2-0.015,walls);
 label('창문',L-0.1,WY1+0.1,(WZ0+WZ1)/2);
 
-// ---- back run + ㄱ자 leg
+// ---- back run + ㄱ자 leg (싱크볼 타공 포함)
+const sx0=C+0.45-0.4, sx1=sx0+0.8, sz0=0.1, sz1=0.56, SB=0.20;
 box(L,KICK,D1-0.06,M.wood,0,0,0);
-box(L,H-TOP-KICK,D1-0.02,M.carcass,0,KICK,0);
-box(L,TOP,D1,M.top,0,H-TOP,0);
+box(sx0,H-TOP-KICK,D1-0.02,M.carcass,0,KICK,0);
+box(L-sx1,H-TOP-KICK,D1-0.02,M.carcass,sx1,KICK,0);
+box(sx1-sx0,H-TOP-KICK-SB,D1-0.02,M.carcass,sx0,KICK,0);
+box(sx0,TOP,D1,M.top,0,H-TOP,0);
+box(L-sx1,TOP,D1,M.top,sx1,H-TOP,0);
+box(sx1-sx0,TOP,sz0,M.top,sx0,H-TOP,0);
+box(sx1-sx0,TOP,D1-sz1,M.top,sx0,H-TOP,sz1);
 // 상부장과 하부장 사이 벽 타일
 box(L+0.03,1.5-H,0.006,tileMat(L+0.03,1.5-H),0,H,0);
 box(C-0.06,KICK,LEGZ1-D1,M.wood,0,0,D1);
@@ -557,8 +574,21 @@ const dh=(H-TOP-KICK)/3;
 for(let i=0;i<3;i++) frontsX(C-0.02,z,z+lp[2],KICK+i*dh,KICK+(i+1)*dh,[1],M.wood);
 label('3단 서랍',C+0.1,H*0.5,z+lp[2]/2);
 
-// sink & cooktop
-box(0.8,0.012,0.46,M.steel,sinkX-0.4,H-0.004,0.1);
+// sink (타공된 사각 스텐 싱크볼 + 배수구 + 수전) & cooktop
+{
+  const bt=0.012, rim=0.018, rimH=0.004, by=H-SB;
+  box(sx1-sx0,bt,sz1-sz0,M.steel,sx0,by,sz0);                     // 바닥
+  box(bt,SB,sz1-sz0,M.steel,sx0,by,sz0);                           // 좌측 벽
+  box(bt,SB,sz1-sz0,M.steel,sx1-bt,by,sz0);                        // 우측 벽
+  box(sx1-sx0,SB,bt,M.steel,sx0,by,sz0);                           // 뒤 벽
+  box(sx1-sx0,SB,bt,M.steel,sx0,by,sz1-bt);                        // 앞 벽
+  box(sx1-sx0,rimH,rim,M.steel,sx0,H,sz0);                         // 뒤 테두리
+  box(sx1-sx0,rimH,rim,M.steel,sx0,H,sz1-rim);                     // 앞 테두리
+  box(rim,rimH,sz1-sz0,M.steel,sx0,H,sz0);                         // 좌 테두리
+  box(rim,rimH,sz1-sz0,M.steel,sx1-rim,H,sz0);                     // 우 테두리
+  const dr=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,0.004,24),M.kick);
+  dr.position.set(sinkX,by+bt+0.002,(sz0+sz1)/2-0.06); scene.add(dr);
+}
 box(0.03,0.32,0.03,M.steel,sinkX-0.015,H,0.05);
 box(0.03,0.03,0.2,M.steel,sinkX-0.015,H+0.29,0.05);
 label('싱크',sinkX,H+0.15,0.35);
@@ -617,6 +647,12 @@ toggle('tLabels',on=>labels.forEach(l=>l.visible=on&&(upper.visible||!upperLabel
 toggle('tUpper',on=>{upper.visible=on;upperLabels.forEach(l=>l.visible=on&&document.getElementById('tLabels').getAttribute('aria-pressed')==='true');});
 toggle('tWalls',on=>walls.visible=on);
 toggle('tLiving',on=>{livingWalls.visible=on;livingLabels.forEach(l=>l.visible=on&&document.getElementById('tLabels').getAttribute('aria-pressed')==='true');});
+{
+  const pnl=document.getElementById('panel'), tp=document.getElementById('tPanel');
+  const setPanel=open=>{ pnl.classList.toggle('collapsed',!open); tp.setAttribute('aria-expanded',open); tp.textContent=open?'접기':'펼치기'; };
+  tp.addEventListener('click',()=>setPanel(pnl.classList.contains('collapsed')));
+  if(window.innerWidth<=560) setPanel(false);
+}
 
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);labelR.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
   if(w<600){views.persp.p=[-3.8,4.0,4.6];} }
