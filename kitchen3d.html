@@ -105,7 +105,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=0.58;
+renderer.toneMappingExposure=1.08;
 renderer.physicallyCorrectLights=true;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -133,14 +133,15 @@ const controls=new THREE.OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true; controls.target.set(0.1,1.0,0.9);
 controls.maxPolarAngle=Math.PI/2-0.02;
 
-scene.add(new THREE.HemisphereLight(0xeef2f8,0x786a5a,0.22));
-const sun=new THREE.DirectionalLight(0xfff0dd,0.9);
-sun.position.set(-7.5,6.0,4.5); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+scene.add(new THREE.HemisphereLight(0xeef2f8,0x8c7d6b,0.38));
+const sun=new THREE.DirectionalLight(0xfff5e8,1.95);
+sun.position.set(-0.5,9.0,4.2); sun.target.position.set(0,0.5,1.8); scene.add(sun.target);
+sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
 sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.02;
 Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:0.5,far:24});
 scene.add(sun);
-const kitchenFill=new THREE.PointLight(0xfff0d8,0.7,9,2); kitchenFill.position.set(1.2,2.35,1.8); scene.add(kitchenFill);
-const livingFill=new THREE.PointLight(0xf2f6ff,0.6,10,2); livingFill.position.set(-3.2,2.35,2.4); scene.add(livingFill);
+const windowLight=new THREE.PointLight(0xf5f8ff,1.2,11,2); windowLight.position.set(-5.5,1.5,2.5); scene.add(windowLight);
+const kitchenFill=new THREE.PointLight(0xfff0d8,0.9,9,2); kitchenFill.position.set(1.2,2.35,1.8); scene.add(kitchenFill);
 
 // 바닥: 동화 진 오리진 어반 밀크티 JB003 (98 × 805, PBR 텍스처 + 요철맵)
 function floorTex(){
@@ -252,28 +253,28 @@ function tileMat(w,h){
   const {c,b}=tileCanvas(), t=new THREE.CanvasTexture(c), bm=new THREE.CanvasTexture(b);
   [t,bm].forEach(x=>{x.wrapS=x.wrapT=THREE.RepeatWrapping; x.anisotropy=8; x.repeat.set(w/0.6,h/1.2);});
   t.encoding=THREE.sRGBEncoding;
-  return new THREE.MeshPhysicalMaterial({map:t,bumpMap:bm,bumpScale:0.004,roughness:.34,clearcoat:.18,clearcoatRoughness:.35});
+  return new THREE.MeshPhysicalMaterial({map:t,bumpMap:bm,bumpScale:0.004,roughness:.34,clearcoat:.18,clearcoatRoughness:.35,envMapIntensity:.3});
 }
 // materials
 const _fl=floorTex(), _wd=woodTex(), _wl=wallTex();
 const M={
-  floor:new THREE.MeshStandardMaterial({map:_fl.map,bumpMap:_fl.bumpMap,bumpScale:0.004,roughness:.48,metalness:.02}),
-  wall:new THREE.MeshStandardMaterial({map:_wl.map,bumpMap:_wl.bumpMap,bumpScale:0.002,roughness:.88}),
-  tile:new THREE.MeshStandardMaterial({color:0xcfcac2,roughness:.5}),
-  wood:new THREE.MeshStandardMaterial({map:_wd.map,bumpMap:_wd.bumpMap,bumpScale:0.003,roughness:.46,metalness:.02}),
-  carcass:new THREE.MeshStandardMaterial({color:0xe4e1dc,roughness:.75}),
-  upper:new THREE.MeshStandardMaterial({color:0xc9c4bc,roughness:.62,metalness:.02}), // 예림 포그그레이 (무광 PET 웜그레이, 근사치)
-  top:new THREE.MeshPhysicalMaterial({map:topTex(),roughness:.22,clearcoat:.35,clearcoatRoughness:.25}),
+  floor:new THREE.MeshStandardMaterial({map:_fl.map,bumpMap:_fl.bumpMap,bumpScale:0.004,roughness:.48,metalness:.02,envMapIntensity:.22}),
+  wall:new THREE.MeshStandardMaterial({map:_wl.map,bumpMap:_wl.bumpMap,bumpScale:0.002,roughness:.88,envMapIntensity:.18}),
+  tile:new THREE.MeshStandardMaterial({color:0xcfcac2,roughness:.5,envMapIntensity:.22}),
+  wood:new THREE.MeshStandardMaterial({map:_wd.map,bumpMap:_wd.bumpMap,bumpScale:0.003,roughness:.46,metalness:.02,envMapIntensity:.22}),
+  carcass:new THREE.MeshStandardMaterial({color:0xe4e1dc,roughness:.75,envMapIntensity:.2}),
+  upper:new THREE.MeshStandardMaterial({color:0xc9c4bc,roughness:.62,metalness:.02,envMapIntensity:.22}), // 예림 포그그레이 (무광 PET 웜그레이, 근사치)
+  top:new THREE.MeshPhysicalMaterial({map:topTex(),roughness:.22,clearcoat:.35,clearcoatRoughness:.25,envMapIntensity:.45}),
   steel:new THREE.MeshStandardMaterial({color:0xc4c8cc,metalness:.88,roughness:.26,roughnessMap:steelRoughTex()}),
   black:new THREE.MeshPhysicalMaterial({color:0x161618,roughness:.08,metalness:.15,clearcoat:.85,clearcoatRoughness:.08}),
-  kick:new THREE.MeshStandardMaterial({color:0x6e6a64,roughness:.75}),
-  shelf:new THREE.MeshStandardMaterial({color:0xcfc9bf,roughness:.52}),
-  cotta:new THREE.MeshStandardMaterial({color:0xf0eee9,roughness:.52,metalness:.08}), // 코타 화이트 (무광)
+  kick:new THREE.MeshStandardMaterial({color:0x6e6a64,roughness:.75,envMapIntensity:.2}),
+  shelf:new THREE.MeshStandardMaterial({color:0xcfc9bf,roughness:.52,envMapIntensity:.22}),
+  cotta:new THREE.MeshStandardMaterial({color:0xf0eee9,roughness:.52,metalness:.08,envMapIntensity:.22}), // 코타 화이트 (무광)
   led:new THREE.MeshBasicMaterial({color:0xfff3c4})
 };
 function box(w,h,d,mat,x,y,z,parent){ // x,y,z = min corner
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
-  m.position.set(x+w/2,y+h/2,z+d/2); m.castShadow=true; m.receiveShadow=true;
+  m.position.set(x+w/2,y+h/2,z+d/2); m.castShadow=!mat.transparent; m.receiveShadow=true;
   (parent||scene).add(m); return m;
 }
 const labels=[];
@@ -334,7 +335,7 @@ function film216Tex(){
   return {map:t,bumpMap:b};
 }
 const _f216=film216Tex();
-const doorMat=new THREE.MeshStandardMaterial({map:_f216.map,bumpMap:_f216.bumpMap,bumpScale:0.002,roughness:.56});
+const doorMat=new THREE.MeshStandardMaterial({map:_f216.map,bumpMap:_f216.bumpMap,bumpScale:0.002,roughness:.56,envMapIntensity:.22});
 const PX0=-1.05, PX1=-0.085, PDW=(PX1-PX0)/2;
 box(PX1-PX0,0.23,D1,M.upper,PX0,2.22,0,walls);
 box(PDW-0.006,2.2,0.03,M.upper,PX0+0.003,0.02,D1-0.03);
