@@ -67,12 +67,12 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
       <li>ㄱ자 꺾인 쪽: 벽에서 3150 (수납 950 ×2 + 3단 서랍 600)</li>
       <li>상부장 전부 플랫 도어, 후드장도 빌트인으로 채움</li>
       <li>상부장 아래 조명 (걸이선반 없음)</li>
-      <li>왼쪽: 기둥 85 → 팬트리 965(양문, 깊이 650 면 맞춤) → 기둥 600, 합치면 1650 → 옆에 안방 문(뒷벽 라인, 폭 900 가정), 앞은 열린 공간</li>
-      <li>오른쪽 벽: 길이 약 1700 → 45도 벽 640 → 90도 꺾인 벽 2480 → 세탁실 문 720(뒤로 세탁실 1750 × 1300, 세탁기+건조기 직렬, 2480 벽과 맞닿는 옆벽에 문 하나 더) → 45도 안쪽으로 꺾임 → 85 뒤 냉장고장(벽 안으로 넣어 앞면이 벽과 일치, 내부 1741 × 700, 비스포크 4도어 912 + 김치플러스 4도어 795, 위는 수납장, 왼쪽은 안방문 라인까지 키큰장, 거기서부터 복도). 창문 800 × 400(가로로 긴 창), 바닥에서 1250 위</li>
+      <li>왼쪽: 기둥 85 → 팬트리 965(양문, 깊이 650 면 맞춤) → 기둥 600, 합치면 1650 → 옆에 안방 문(뒷벽 라인, 폭 1050 가정), 앞은 열린 공간</li>
+      <li>오른쪽 벽: 길이 약 1700 → 45도 벽 640 → 90도 꺾인 벽 2480 → 세탁실 문 720(뒤로 세탁실 1750 × 1300, 세탁기+건조기 직렬, 2480 벽과 맞닿는 옆벽에 문 하나 더) → 45도 안쪽으로 꺾임 → 160 뒤 냉장고장(벽 안으로 넣어 앞면이 벽과 일치, 내부 1741 × 700, 비스포크 4도어 912 + 김치플러스 4도어 795, 위는 수납장, 왼쪽은 안방문 라인까지 키큰장, 거기서부터 복도). 창문 800 × 400(가로로 긴 창), 바닥에서 1250 위</li>
     </ul>
   </details>
 </div>
-<div class="hint">드래그 회전 · 휠/핀치 확대</div>
+<div class="hint">드래그 회전 · 휠/핀치 위치 확대 · 더블클릭(탭) 시점 이동</div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -119,7 +119,7 @@ function floorTex(){
     g.fillStyle='rgba(80,64,48,.3)'; g.fillRect(0,r*ph,W,1);
   }
   const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping;
-  t.anisotropy=8; t.repeat.set(9.05/LEN,6/ACR); return t;
+  t.anisotropy=8; t.repeat.set(11.75/LEN,7.6/ACR); return t;
 }
 // 하부장 도어: 죠수아 라이트 (밝은 오크계열 세로결, 색상은 근사치)
 function woodTex(){
@@ -201,7 +201,9 @@ const LEGZ1=3.15;                     // ㄱ자 다리 끝 (벽에서 3150)
 
 // room
 const walls=new THREE.Group(); scene.add(walls);
-box(L+6.0,0.02,6,M.floor,-3.5,-0.02,-0.1);
+box(L+8.7,0.02,7.6,M.floor,-6.2,-0.02,-0.1);
+const frameMat=new THREE.MeshStandardMaterial({color:0xf2efe8,roughness:.5});
+const glass=new THREE.MeshStandardMaterial({color:0x9fb3c2,roughness:.1,metalness:.1,transparent:true,opacity:.75});
 box(L+1.78,2.45,0.1,M.wall,-1.65,0,-0.1,walls);
 // 기둥 (폭 85, 깊이 650)
 box(0.085,2.45,D1,M.upper,-0.085,0,0,walls);
@@ -220,18 +222,35 @@ box(0.6,2.45,D1,M.upper,PX0-0.6,0,0,walls);
 label('기둥 600',PX0-0.3,1.9,D1+0.05);
 label('열린 공간',PX0-1.3,0.1,1.2,'dim');
 // 기둥 600 옆 안방 문 (기둥 앞면에서 650 뒤, 뒷벽 라인)
-const AX1=PX0-0.6, AW=0.9, AX0=AX1-AW;
+const AX1=PX0-0.6, AW=1.05, AX0=AX1-AW;
 box(AW,2.45-2.1,0.1,M.wall,AX0,2.1,-0.1,walls);
 box(0.04,2.1,0.12,M.carcass,AX0,0,-0.11,walls);
 box(0.04,2.1,0.12,M.carcass,AX1-0.04,0,-0.11,walls);
 box(AW,0.04,0.12,M.carcass,AX0,2.06,-0.11,walls);
 box(AW-0.08,2.06,0.04,doorMat,AX0+0.04,0,-0.07,walls);
 box(0.12,0.02,0.04,M.steel,AX0+0.08,1.0,-0.03,walls);
-box(0.4,2.45,0.1,M.wall,AX0-0.4,0,-0.1,walls);
 label('안방 문',(AX0+AX1)/2,1.6,0.05);
+// 안방 문 끝 → 3310 벽 → 90° 꺾어 5000 대형창 벽 → 90° 꺾어 4160 벽
+const WX0=AX0-3.31;
+box(3.31,2.45,0.1,M.wall,WX0,0,-0.1,walls);
+label('3310',(AX0+WX0)/2,1.9,0.05,'dim');
+box(0.1,2.45,0.3,M.wall,WX0-0.1,0,-0.1,walls);
+box(0.1,2.45,0.3,M.wall,WX0-0.1,0,4.8,walls);
+box(0.1,0.3,4.6,M.wall,WX0-0.1,0,0.2,walls);
+box(0.1,0.2,4.6,M.wall,WX0-0.1,2.25,0.2,walls);
+box(0.06,0.04,4.6,frameMat,WX0-0.08,0.3,0.2,walls);
+box(0.06,0.04,4.6,frameMat,WX0-0.08,2.21,0.2,walls);
+for(let i=0;i<=4;i++) box(0.06,1.95,0.04,frameMat,WX0-0.08,0.3,0.2+i*4.6/4-(i===4?0.04:i===0?0:0.02),walls);
+box(0.012,1.87,4.52,glass,WX0-0.056,0.34,0.24,walls);
+label('5000 (대형창)',WX0+0.15,2.0,2.5,'dim');
+box(3.16,2.45,0.1,M.wall,WX0,0,5.0,walls);
+label('3160',WX0+1.58,1.9,4.95,'dim');
+// 3160 끝에서 270° 꺾어 복도 벽 (+z 방향)
+box(0.1,2.45,2.4,M.wall,WX0+3.16-0.1,0,5.1,walls);
+label('복도 (폭 1200)',WX0+3.16+0.6,0.2,6.2,'dim');
 // 식탁 1800 × 850, 모서리 크게 둥글게 (R 350)
 {
-  const TW=0.85, TL=1.8, R=0.35, cx=-1.3, cz=0.7+0.65+TL/2;
+  const TW=0.85, TL=1.8, R=0.35, cx=-0.85, cz=0.7+0.65+TL/2;
   const sh=new THREE.Shape(), x0=-TW/2, y0=-TL/2;
   sh.moveTo(x0+R,y0); sh.lineTo(x0+TW-R,y0); sh.quadraticCurveTo(x0+TW,y0,x0+TW,y0+R);
   sh.lineTo(x0+TW,y0+TL-R); sh.quadraticCurveTo(x0+TW,y0+TL,x0+TW-R,y0+TL);
@@ -248,7 +267,6 @@ label('안방 문',(AX0+AX1)/2,1.6,0.05);
 // 오른쪽 벽 + 창문
 box(0.1,2.45,1.8,tileMat(1.8,2.45),L+0.03,0,-0.1,walls);
 // 끝나는 면 45도 벽
-const frameMat=new THREE.MeshStandardMaterial({color:0xf2efe8,roughness:.5});
 const S=Math.SQRT1_2, DL=0.64;
 const diag=new THREE.Mesh(new THREE.BoxGeometry(0.1,2.45,DL),M.wall);
 diag.position.set(L+0.03+DL/2*S+0.05*S,1.225,1.7+DL/2*S-0.05*S);
@@ -295,15 +313,16 @@ lq=lc(LX0-0.05,(SD0+SD1)/2); label('세탁실 옆문 720',lq[0],1.7,lq[1]);
 const lp2=(d)=>new THREE.Vector3(EX-d*S,0,EZ+d*S);
 let q=lp2(1.24); label('2480',q.x,1.9,q.z);
 q=lp2(DX+DW/2); label('세탁실 문 720',q.x,1.6,q.z);
-// 문 끝에서 45도 안쪽으로 꺾인 벽 → 85 뒤 냉장고장
+// 문 끝에서 45도 안쪽으로 꺾인 벽 → 160 뒤 냉장고장
 const P=lp2(DX+DW);
-const FW=1.741, FD=0.7, SIDE=0.02, GAP=0.085;
+const FW=1.741, FD=0.7, SIDE=0.02, GAP=0.16;
 const FX1=P.x-GAP, FX0=FX1-FW-2*SIDE, FZ0=P.z;
 // 벽 안으로 넣은 냉장고장 자리 (앞면이 벽면과 일치), 안방문 라인까지 이어짐
 const TX0=PX0-0.6;
 box(FX1-TX0,2.45,0.1,M.wall,TX0,0,P.z+FD,walls);
+box(0.1,2.45,7.5-(P.z+FD+0.1),M.wall,TX0,0,P.z+FD+0.1,walls);
 box(GAP,2.45,FD+0.1,M.upper,FX1,0,P.z,walls);
-label('85',P.x-0.0425,2.0,P.z-0.05,'dim');
+label('160',P.x-GAP/2,2.0,P.z-0.05,'dim');
 const fcab=new THREE.MeshStandardMaterial({color:0xdcd8d1,roughness:.6});
 const panel=new THREE.MeshStandardMaterial({color:0xe9e3d7,roughness:.45});
 box(SIDE,2.45,FD,fcab,FX0,0,FZ0); box(SIDE,2.45,FD,fcab,FX1-SIDE,0,FZ0);
@@ -311,12 +330,23 @@ box(FW,2.45-1.9,FD-0.02,fcab,FX0+SIDE,1.9,FZ0+0.02);
 function pf(x0,x1,y0,y1,mat){box(x1-x0-0.006,y1-y0-0.006,0.02,mat,x0+0.003,y0+0.003,FZ0);}
 // 상부 수납 플랫 도어 4짝
 for(let i=0;i<4;i++){const a=FX0+SIDE+FW*i/4; pf(a,a+FW/4,1.9,2.45,fcab);}
-// 냉장고 왼쪽 키큰장 (안방문 라인까지)
-box(SIDE,2.45,FD,fcab,TX0,0,FZ0);
-const TW=FX0-(TX0+SIDE);
-box(TW,2.45,FD-0.02,fcab,TX0+SIDE,0,FZ0+0.02);
-for(let i=0;i<2;i++){const a=TX0+SIDE+TW*i/2; pf(a,a+TW/2,0.02,1.9,fcab); pf(a,a+TW/2,1.9,2.45,fcab);}
-label('키큰장 ('+Math.round(TW*1000)+')',TX0+SIDE+TW/2,1.2,FZ0-0.05);
+// 냉장고 왼쪽 키큰장 (안방문 라인까지, 중간 오른쪽면 오픈장)
+const TW=FX0-(TX0+SIDE), OY0=0.85, OY1=1.9, BACK=0.02;
+// 하부 수납장 (0 ~ 850)
+box(SIDE,OY0,FD,fcab,TX0,0,FZ0);
+box(TW,OY0,FD-0.02,fcab,TX0+SIDE,0,FZ0+0.02);
+for(let i=0;i<2;i++){const a=TX0+SIDE+TW*i/2; pf(a,a+TW/2,0.02,OY0,fcab);}
+// 중간 오픈장 (850 ~ 1900, 냉장고장 상부 라인 맞춤, 앞면·오른쪽면 오픈)
+box(TW+SIDE,OY1-OY0,BACK,M.wood,TX0,OY0,FZ0+FD-BACK);
+box(TW+SIDE,0.02,FD-BACK,M.wood,TX0,OY0,FZ0);
+box(TW+SIDE,0.02,FD-BACK,M.wood,TX0,(OY0+OY1)/2-0.01,FZ0);
+box(TW+SIDE,0.02,FD-BACK,M.wood,TX0,OY1-0.02,FZ0);
+box(TW+SIDE-0.04,0.006,0.015,M.led,TX0+0.02,OY1-0.026,FZ0+0.06);
+// 상부 수납장 (1900 ~ 2450)
+box(SIDE,2.45-OY1,FD,fcab,TX0,OY1,FZ0);
+box(TW,2.45-OY1,FD-0.02,fcab,TX0+SIDE,OY1,FZ0+0.02);
+for(let i=0;i<2;i++){const a=TX0+SIDE+TW*i/2; pf(a,a+TW/2,OY1,2.45,fcab);}
+label('키큰장 ('+Math.round(TW*1000)+', 중간 오픈)',TX0+SIDE+TW/2,1.35,FZ0-0.05);
 label('복도 시작',TX0-0.6,0.1,FZ0-0.6,'dim');
 // 김치플러스 키친핏 4도어 795 (왼쪽)
 const g2=(FW-0.912-0.795)/3;
@@ -334,7 +364,6 @@ label('비스포크 냉장고 키친핏 4도어 (912)',(rx0+rx1)/2,1.4,FZ0-0.05)
 label('냉장고장 내부 1741 × 깊이 700',(FX0+FX1)/2,2.2,FZ0-0.05,'dim');
 
 label('창문 벽 약 1700',L-0.1,0.25,0.85,'dim');
-const glass=new THREE.MeshStandardMaterial({color:0x9fb3c2,roughness:.1,metalness:.1,transparent:true,opacity:.75});
 const WZ0=0.6,WZ1=1.4,WY0=1.25,WY1=1.65;
 box(0.05,WY1-WY0,WZ1-WZ0,frameMat,L-0.02,WY0,WZ0,walls);
 box(0.01,WY1-WY0-0.16,(WZ1-WZ0)/2-0.12,glass,L-0.03,WY0+0.08,WZ0+0.08,walls);
@@ -351,7 +380,8 @@ box(L+0.03,1.5-H,0.006,tileMat(L+0.03,1.5-H),0,H,0);
 box(C-0.06,KICK,LEGZ1-D1,M.kick,0,0,D1);
 box(C-0.02,H-TOP-KICK,LEGZ1-D1,M.carcass,0,KICK,D1);
 box(C+0.02,TOP,LEGZ1-D1+0.01,M.top,-0.02,H-TOP,D1);
-box(C+0.02,H,0.03,M.top,-0.02,0,LEGZ1);       // 끝 마감 패널
+box(C+0.02,H-TOP,0.03,M.wood,-0.02,0,LEGZ1);   // 끝 마감 패널 (조슈아라이트)
+box(C+0.02,TOP,0.03,M.top,-0.02,H-TOP,LEGZ1);
 // 튀어나온 장 뒷면: 걸레받이 없이 바닥까지 여닫이 도어 (조슈아라이트)
 box(0.02,KICK,LEGZ1-D1,M.carcass,0,0,D1);
 fronts('x-',0,D1,LEGZ1,0.004,H-TOP,[1,1,1,1],M.wood);
@@ -449,8 +479,60 @@ toggle('tWalls',on=>walls.visible=on);
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);labelR.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
   if(w<600){views.persp.p=[-3.8,4.0,4.6];} }
 window.addEventListener('resize',resize); resize(); go('persp',true);
-// CSS2D labels hide behind? keep simple
-renderer.setAnimationLoop(now=>{ if(anim)anim(now); controls.update(); renderer.render(scene,camera); labelR.render(scene,camera); });
+
+// 핀치/휠 위치 기준 확대 및 더블클릭(더블탭) 시점 이동
+const raycaster=new THREE.Raycaster(), ndc=new THREE.Vector2();
+function pickPoint(cx,cy){
+  const r=renderer.domElement.getBoundingClientRect();
+  ndc.set(((cx-r.left)/r.width)*2-1,-((cy-r.top)/r.height)*2+1);
+  raycaster.setFromCamera(ndc,camera);
+  const hits=raycaster.intersectObjects(scene.children,true).filter(h=>h.object.isMesh&&h.object.visible);
+  if(hits.length) return hits[0].point.clone();
+  const pt=new THREE.Vector3();
+  return raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-controls.target.y),pt)?pt:null;
+}
+let zoomAnchor=null, zoomTimer=null, prevDist=camera.position.distanceTo(controls.target);
+renderer.domElement.addEventListener('touchstart',e=>{
+  if(e.touches.length===2){
+    const mx=(e.touches[0].clientX+e.touches[1].clientX)/2, my=(e.touches[0].clientY+e.touches[1].clientY)/2;
+    zoomAnchor=pickPoint(mx,my); prevDist=camera.position.distanceTo(controls.target);
+  }
+},{passive:true});
+renderer.domElement.addEventListener('touchend',e=>{ if(e.touches.length<2) zoomAnchor=null; },{passive:true});
+renderer.domElement.addEventListener('wheel',e=>{
+  zoomAnchor=pickPoint(e.clientX,e.clientY);
+  clearTimeout(zoomTimer); zoomTimer=setTimeout(()=>zoomAnchor=null,250);
+},{passive:true});
+function focusAt(cx,cy){
+  const p=pickPoint(cx,cy); if(!p) return;
+  const t0=controls.target.clone(), p0=camera.position.clone(), off=p.clone().sub(t0);
+  const p1=p0.clone().add(off), start=performance.now();
+  anim=(now)=>{let k=Math.min(1,(now-start)/400);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    controls.target.lerpVectors(t0,p,k); camera.position.lerpVectors(p0,p1,k); if(k>=1)anim=null;};
+}
+renderer.domElement.addEventListener('dblclick',e=>focusAt(e.clientX,e.clientY));
+let lastTap=0, tapX=0, tapY=0;
+renderer.domElement.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1){lastTap=0;return;}
+  const t=e.touches[0], now=performance.now();
+  if(now-lastTap<300&&Math.hypot(t.clientX-tapX,t.clientY-tapY)<24){ focusAt(t.clientX,t.clientY); lastTap=0; }
+  else{ lastTap=now; tapX=t.clientX; tapY=t.clientY; }
+},{passive:true});
+
+renderer.setAnimationLoop(now=>{
+  if(anim)anim(now);
+  controls.update();
+  const dist=camera.position.distanceTo(controls.target);
+  if(zoomAnchor&&!anim&&prevDist>0.01){
+    const r=dist/prevDist;
+    if(Math.abs(r-1)>1e-4&&r>0.5&&r<1.5){
+      const d=zoomAnchor.clone().sub(controls.target).multiplyScalar(1-r);
+      controls.target.add(d); camera.position.add(d);
+    }
+  }
+  prevDist=camera.position.distanceTo(controls.target);
+  renderer.render(scene,camera); labelR.render(scene,camera);
+});
 })();
 </script>
 </body>
