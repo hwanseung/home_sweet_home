@@ -168,20 +168,20 @@ function floorTex(){
   for(let r=0;r<rows;r++){
     const off=rnd()*pl;
     for(let i=-1;i<5;i++){
-      const x=i*pl+off, l=57+rnd()*6, s=18+rnd()*8, h=30+rnd()*6;
+      const x=i*pl+off, l=74+rnd()*5, s=15+rnd()*7, h=33+rnd()*5;
       g.fillStyle=`hsl(${h},${s}%,${l}%)`; g.fillRect(x,r*ph,pl,ph);
       for(let k=0;k<9;k++){
-        const a=0.1+rnd()*0.14, y=r*ph+rnd()*ph;
-        g.strokeStyle=`hsla(${h-4},${s+6}%,${l-10-rnd()*7}%,${a})`; g.lineWidth=0.6+rnd()*1.1;
+        const a=0.07+rnd()*0.09, y=r*ph+rnd()*ph;
+        g.strokeStyle=`hsla(${h-3},${s+4}%,${l-8-rnd()*5}%,${a})`; g.lineWidth=0.6+rnd()*1.1;
         bg.strokeStyle='rgba(150,150,150,0.35)'; bg.lineWidth=g.lineWidth;
         g.beginPath(); bg.beginPath(); g.moveTo(x,y); bg.moveTo(x,y);
         for(let t=1;t<=8;t++){ const ny=y+(rnd()-0.5)*3; g.lineTo(x+pl*t/8,ny); bg.lineTo(x+pl*t/8,ny); }
         g.stroke(); bg.stroke();
       }
-      g.fillStyle='rgba(70,56,42,.38)'; g.fillRect(x,r*ph,1.3,ph);
+      g.fillStyle='rgba(120,102,82,.24)'; g.fillRect(x,r*ph,1.3,ph);
       bg.fillStyle='#303030'; bg.fillRect(x,r*ph,1.5,ph);
     }
-    g.fillStyle='rgba(70,56,42,.32)'; g.fillRect(0,r*ph,W,1.1);
+    g.fillStyle='rgba(120,102,82,.2)'; g.fillRect(0,r*ph,W,1.1);
     bg.fillStyle='#303030'; bg.fillRect(0,r*ph,W,1.3);
   }
   const t=new THREE.CanvasTexture(cv), b=new THREE.CanvasTexture(bm);
@@ -332,7 +332,7 @@ function hDrawers(axis,plane,a0,a1,y0,y1,n,mat){
   for(let i=0;i<n;i++) fronts(axis,plane,a0,a1,y0+i*h,y0+(i+1)*h,[1],mat);
 }
 
-const H=0.9, KICK=0.1, TOP=0.03, D1=0.65;
+const H=0.9, KICK=0.1, TOP=0.012, D1=0.65;
 const C=0.65;                         // corner (ㄱ자 꺾이는 부분)
 const runParts=[['싱크 2도어 900',0.9,'d2'],['식기세척기 600',0.6,'dw'],['인덕션 2단 서랍 600',0.6,'dr'],['양념장 300',0.3,'d1']];
 const L=C+runParts.reduce((s,p)=>s+p[1],0);   // 벽쪽 길이
@@ -364,11 +364,11 @@ function film216Tex(){
   const W=256,H=1024,cv=document.createElement('canvas'),bm=document.createElement('canvas');
   cv.width=bm.width=W; cv.height=bm.height=H; const g=cv.getContext('2d'), bg=bm.getContext('2d');
   let seed=47; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
-  g.fillStyle='hsl(36,24%,87%)'; g.fillRect(0,0,W,H);
+  g.fillStyle='hsl(34,24%,71%)'; g.fillRect(0,0,W,H);
   bg.fillStyle='#c8c8c8'; bg.fillRect(0,0,W,H);
   for(let k=0;k<110;k++){
-    const x0=rnd()*W, a=0.05+rnd()*0.09, l=72+rnd()*9, lw=0.5+rnd()*1.6;
-    g.strokeStyle=`hsla(34,22%,${l}%,${a})`; g.lineWidth=lw;
+    const x0=rnd()*W, a=0.08+rnd()*0.11, l=54+rnd()*10, lw=0.6+rnd()*1.8;
+    g.strokeStyle=`hsla(32,24%,${l}%,${a})`; g.lineWidth=lw;
     bg.strokeStyle=`rgba(140,140,140,${a*1.4})`; bg.lineWidth=lw;
     g.beginPath(); bg.beginPath(); g.moveTo(x0,0); bg.moveTo(x0,0);
     for(let y=0;y<=H;y+=32){ const nx=x0+Math.sin(y/160+k)*3+(rnd()-0.5)*1.2; g.lineTo(nx,y); bg.lineTo(nx,y); }
@@ -384,7 +384,14 @@ const PX0=-1.05, PX1=-0.085, PDW=(PX1-PX0)/2;
 box(PX1-PX0,0.18,PD,M.upper,PX0,2.22,0,walls);
 box(PDW-0.006,2.2,0.03,M.upper,PX0+0.003,0.02,PD-0.03);
 box(PDW-0.006,2.2,0.03,M.upper,PX0+PDW+0.003,0.02,PD-0.03);
-box(0.02,0.4,0.02,M.steel,PX0+PDW-0.04,0.9,PD); box(0.02,0.4,0.02,M.steel,PX0+PDW+0.02,0.9,PD);
+// 팬트리 도어 문끝(중앙 맞닿는 모서리)에 살짝 튀어나오는 슬림 라운드 엣지 손잡이 (100mm)
+const pHandleMat=new THREE.MeshStandardMaterial({color:0xc5c0b8,roughness:.45,metalness:.15,envMapIntensity:.25});
+[-0.008,0.008].forEach(dx=>{
+  const hx=PX0+PDW+dx, hy=1.02;
+  box(0.003,0.1,0.028,pHandleMat,hx-0.0015,hy-0.05,PD-0.014); // 문끝에서 앞으로 14mm 돌출
+  const tip=new THREE.Mesh(new THREE.CylinderGeometry(0.003,0.003,0.1,12),pHandleMat);
+  tip.position.set(hx,hy,PD+0.014); tip.castShadow=true; scene.add(tip);
+});
 label('팬트리 도어 965',(PX0+PX1)/2,1.6,PD+0.05);
 label('기둥 600 + 팬트리 + 기둥 85 = 1650',-0.825,0.1,PD+0.2,'dim');
 // 팬트리 끝 기둥 600
@@ -621,7 +628,7 @@ outlet(2.9,H+0.12,0.006); label('콘센트',2.9,H+0.2,0.05,'dim');
 const IX0=-0.07, IX1=-0.085; // 기둥 85(-85) 면 맞춤 아일랜드 (상판 폭 650+85 = 735)
 box(C-0.06,KICK,PD-D1,woodMat(PD-D1,KICK),0,0,D1);
 box(C-0.02,H-TOP-KICK,PD-D1,M.carcass,0,KICK,D1);
-box(C-0.02,TOP,PD-D1,M.top,0,H-TOP,D1);
+box(C,TOP,PD-D1,M.top,0,H-TOP,D1);
 box(C-0.06-IX0,KICK,2.0-(PD-D1),woodMat(2.0-(PD-D1),KICK),IX0,0,PD);
 box(C-0.02-IX0,H-TOP-KICK,2.0-(PD-D1),M.carcass,IX0,KICK,PD);
 box(C-0.02-IX0,H-TOP-0.58,0.5,M.carcass,IX0,0.58,D1+2.0); // 로봇청소기장 상부 수납 몸체 (하단 580 공간 확보)
