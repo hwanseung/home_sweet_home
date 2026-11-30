@@ -932,16 +932,18 @@ let bachmannLbl, endOutletLbl;
   endOutletLbl=label('끝면 1구 콘센트',bx,ey+0.08,ez+0.05,'dim');
   endOutletLbl.visible=false;
 }
-// 아일랜드 뒷면 (쪽장 여닫이): 걸레받이 없이 바닥까지 여닫이 도어 (조슈아라이트)
+// 아일랜드 뒷면 (쪽장 여닫이): 걸레받이 없이 바닥까지 여닫이 도어 (조슈아라이트) + 상판 아래 목찬넬(32mm)
+const CH=0.032;
 box(0.02,KICK,LEGZ1-PD,M.carcass,IX0,0,PD);
-fronts('x-',IX0,PD,LEGZ1,0.004,H-TOP,[1,1,1,1],M.wood);
+fronts('x-',IX0,PD,LEGZ1,0.004,H-TOP-CH,[1,1,1,1],M.wood);
+box(0.005,CH,LEGZ1-PD,woodMat(LEGZ1-PD,CH),IX0-0.004,H-TOP-CH,PD);
 label('쪽장 여닫이',IX0-0.15,H*0.5,(PD+LEGZ1)/2);
-box(0.03,H,0.03,M.top,L,0,0);
-box(0.03,H,D1+0.01,M.top,L,0,0);
+box(0.035,H-TOP,D1,woodMat(0.65,H-TOP),L-0.005,0,0);   // 창문 벽면 맞붙는 끝 마감 패널 (조슈아라이트)
+box(0.03,TOP,D1,M.top,L,H-TOP,0);
 
 let x=C, sinkX=0, cookX=0;
 runParts.forEach(([name,w,kind])=>{
-  const y0=KICK,y1=H-TOP,z=D1-0.02;
+  const y0=KICK,y1=H-TOP-CH,z=D1-0.02;
   if(kind==='d2') fronts('z+',z,x,x+w,y0,y1,[1,1],M.wood);
   if(kind==='d1') fronts('z+',z,x,x+w,y0,y1,[1],M.wood);
   if(kind==='dw'){fronts('z+',z,x,x+w,y0,0.815,[1],M.cotta);fronts('z+',z,x,x+w,0.815,y1,[1],M.wood);}
@@ -951,8 +953,9 @@ runParts.forEach(([name,w,kind])=>{
   label(name,x+w/2,H*0.5,D1+0.08);
   x+=w;
 });
-// corner blind panel on back run
-fronts('z+',D1-0.02,0,C,KICK,H-TOP,[1],M.wood);
+// corner blind panel on back run + 벽쪽 일자 런 목찬넬 (32mm)
+fronts('z+',D1-0.02,0,C,KICK,H-TOP-CH,[1],M.wood);
+box(L,CH,0.005,woodMat(L,CH),0,H-TOP-CH,D1-0.021);
 label('코너 650',C/2,H*0.5,D1+0.08);
 // leg fronts facing +x (주방 안쪽)
 function frontsX(plane,a0,a1,y0,y1,splits,mat){
@@ -960,13 +963,14 @@ function frontsX(plane,a0,a1,y0,y1,splits,mat){
   splits.forEach(s=>{acc+=(a1-a0)*s/sum;edges.push(acc);});
   for(let i=0;i<edges.length-1;i++){const s=edges[i]+g,e=edges[i+1]-g; box(t,y1-y0-2*g,e-s,mat,plane,y0+g,s);}
 }
-const lp=[0.6,0.7,0.7,0.5], dh2=(H-TOP-KICK)/2; let z=D1;
-frontsX(C-0.02,z,z+lp[0],KICK,H-TOP,[1],M.wood); label('코너 1도어 600',C+0.1,H*0.5,z+lp[0]/2); z+=lp[0];
+const lp=[0.6,0.7,0.7,0.5], dh2=(H-TOP-CH-KICK)/2; let z=D1;
+frontsX(C-0.02,z,z+lp[0],KICK,H-TOP-CH,[1],M.wood); label('코너 1도어 600',C+0.1,H*0.5,z+lp[0]/2); z+=lp[0];
 for(let i=0;i<2;i++) frontsX(C-0.02,z,z+lp[1],KICK+i*dh2,KICK+(i+1)*dh2,[1],M.wood);
 label('2단 서랍 700',C+0.1,H*0.5,z+lp[1]/2); z+=lp[1];
 for(let i=0;i<2;i++) frontsX(C-0.02,z,z+lp[2],KICK+i*dh2,KICK+(i+1)*dh2,[1],M.wood);
 label('2단 서랍 700',C+0.1,H*0.5,z+lp[2]/2); z+=lp[2];
-frontsX(C-0.02,z,z+lp[3],0.13,H-TOP,[1],M.wood); label('로봇청소기 1도어 500',C+0.1,H*0.5,z+lp[3]/2);
+frontsX(C-0.02,z,z+lp[3],0.13,H-TOP-CH,[1],M.wood); label('로봇청소기 1도어 500',C+0.1,H*0.5,z+lp[3]/2);
+box(0.005,CH,LEGZ1-D1,woodMat(LEGZ1-D1,CH),C-0.021,H-TOP-CH,D1);
 
 // sink (타공된 사각 스텐 싱크볼 + 배수구 + 수전) & cooktop
 {
