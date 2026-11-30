@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>주방 3D 모델</title>
+<title>우리집 3D 모델</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -53,7 +53,7 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
 <div id="stage"></div>
 <div class="panel" id="panel">
   <div class="panel-head">
-    <h1>주방 3D 모델 (스케치 기준)</h1>
+    <h1>우리집 3D 모델 (스케치 기준)</h1>
     <button id="tPanel" type="button" aria-expanded="true">접기</button>
   </div>
   <div class="panel-body">
@@ -64,6 +64,9 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
     <button data-view="front">정면</button>
     <button data-view="fridge">냉장고장</button>
     <button data-view="laundry">세탁실</button>
+    <button data-view="living">거실</button>
+    <button data-view="bedroom">안방</button>
+    <button data-view="dress">드레스룸</button>
   </div>
   <div class="row">
     <button id="tLabels" aria-pressed="true">라벨</button>
@@ -882,7 +885,10 @@ const views={
   top:{p:[0.6,11.5,2.4],t:[0.6,0,2.3]},
   front:{p:[1.5,1.5,3.5],t:[1.5,1.2,0]},
   fridge:{p:[1.7,1.5,1.0],t:[0.3,1.1,4.0]},
-  laundry:{p:[EX-1.114+2.4,4.4,EZ+2.174+2.4],t:[EX-1.114,0.4,EZ+2.174]}
+  laundry:{p:[EX-1.114+2.4,4.4,EZ+2.174+2.4],t:[EX-1.114,0.4,EZ+2.174]},
+  living:{p:[0.5,2.2,2.2],t:[-4.5,0.8,3.2]},
+  bedroom:{p:[-2.2,3.4,-0.3],t:[-3.5,0.5,-2.4]},
+  dress:{p:[1.9,3.4,-0.3],t:[1.4,0.7,-2.9]}
 };
 let anim=null;
 function go(v,instant){
