@@ -667,7 +667,7 @@ runParts.forEach(([name,w,kind])=>{
   const y0=KICK,y1=H-TOP,z=D1-0.02;
   if(kind==='d2') fronts('z+',z,x,x+w,y0,y1,[1,1],M.wood);
   if(kind==='d1') fronts('z+',z,x,x+w,y0,y1,[1],M.wood);
-  if(kind==='dw') fronts('z+',z,x,x+w,y0,y1,[1],M.cotta);
+  if(kind==='dw'){fronts('z+',z,x,x+w,y0,0.815,[1],M.cotta);fronts('z+',z,x,x+w,0.815,y1,[1],M.wood);}
   if(kind==='dr') hDrawers('z+',z,x,x+w,y0,y1,2,M.wood);
   if(kind==='d2') sinkX=x+w/2;
   if(kind==='dr') cookX=x+w/2;
