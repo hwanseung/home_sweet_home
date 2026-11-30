@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>주방 3D 모델</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9e6e1; --panel:#fbfaf8; --ink:#2b2a28; --muted:#6d6a64; --line:#d6d2cb; --accent:#3a5a8c;
+  --tile:#c9c4bc;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){ --bg:#1d1e20; --panel:#28292c; --ink:#ecebe8; --muted:#a3a19c; --line:#3b3c40; --accent:#8fb0e3; color-scheme:dark; }
+}
+:root[data-theme="dark"]{ --bg:#1d1e20; --panel:#28292c; --ink:#ecebe8; --muted:#a3a19c; --line:#3b3c40; --accent:#8fb0e3; color-scheme:dark; }
+html{height:100%; scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden}
+#stage{position:absolute;inset:0}
+#stage canvas{display:block}
+.panel{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top,0px));max-width:min(340px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.55}
+.panel h1{font-size:16px;font-weight:600;margin:0 0 4px}
+.panel p{margin:0 0 10px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+button{font:inherit;font-size:12.5px;padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details summary{cursor:pointer;color:var(--accent);font-size:12.5px}
+details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
+.lbl{font-family:inherit;font-size:11.5px;padding:2px 7px;border-radius:4px;background:rgba(30,30,30,.78);color:#fff;white-space:nowrap;pointer-events:none}
+.lbl.dim{background:rgba(58,90,140,.9)}
+.hint{position:absolute;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));font-size:12px;color:var(--muted)}
+@media (max-width:560px){ .panel{font-size:12.5px;padding:10px 12px} .panel details{display:none} }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="panel">
+  <h1>주방 3D 모델 (스케치 기준)</h1>
+  <p>손 스케치를 바탕으로 만든 개략 모델이에요. 치수 표시가 없는 부분은 일반적인 크기로 가정했어요.</p>
+  <div class="row" role="group" aria-label="시점">
+    <button data-view="persp" aria-pressed="true">투시도</button>
+    <button data-view="top">평면도</button>
+    <button data-view="front">정면</button>
+    <button data-view="fridge">냉장고장</button>
+    <button data-view="laundry">세탁실</button>
+  </div>
+  <div class="row">
+    <button id="tLabels" aria-pressed="true">라벨</button>
+    <button id="tUpper" aria-pressed="true">상부장</button>
+    <button id="tWalls" aria-pressed="true">벽</button>
+  </div>
+  <details>
+    <summary>가정한 내용 보기</summary>
+    <ul>
+      <li>바닥: 동화 진 오리진 어반 밀크티 JB003 (98 × 805 폭리로 표현, 색상은 근사치)</li>
+      <li>하부장 도어: 한샘 조슈아라이트 (밝은 우드 세로결, 색상은 근사치). 튀어나온 장 뒷면도 같은 색, 걸레받이 없이 여닫이 도어 4짝</li>
+      <li>예림 포그그레이(색상 근사치): 상부장, 기둥(85 ×2, 600), 팬트리 도어, 2480 벽</li>
+      <li>타일(밝은 그레이 가로 600 × 세로 1200): 상부장과 하부장 사이 벽, 창문 있는 벽</li>
+      <li>하부장 ㄱ자, 깊이 650, 높이 900 (900을 높이로 봤어요)</li>
+      <li>벽쪽: 코너 650 + 싱크 2도어 900 + D/W 600 + 쿡탑 서랍 600 + 양념장 300</li>
+      <li>ㄱ자 꺾인 쪽: 벽에서 3150 (수납 950 ×2 + 3단 서랍 600)</li>
+      <li>상부장 전부 플랫 도어, 후드장도 빌트인으로 채움</li>
+      <li>상부장 아래 조명 (걸이선반 없음)</li>
+      <li>왼쪽: 기둥 85 → 팬트리 965(양문, 깊이 650 면 맞춤) → 기둥 600, 합치면 1650 → 옆에 안방 문(뒷벽 라인, 폭 900 가정), 앞은 열린 공간</li>
+      <li>오른쪽 벽: 길이 약 1700 → 45도 벽 640 → 90도 꺾인 벽 2480 → 세탁실 문 720(뒤로 세탁실 1750 × 1300, 세탁기+건조기 직렬, 2480 벽과 맞닿는 옆벽에 문 하나 더) → 45도 안쪽으로 꺾임 → 85 뒤 냉장고장(벽 안으로 넣어 앞면이 벽과 일치, 내부 1741 × 700, 비스포크 4도어 912 + 김치플러스 4도어 795, 위는 수납장, 왼쪽은 안방문 라인까지 키큰장, 거기서부터 복도). 창문 800 × 400(가로로 긴 창), 바닥에서 1250 위</li>
+    </ul>
+  </details>
+</div>
+<div class="hint">드래그 회전 · 휠/핀치 확대</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS2DRenderer.js"></script>
+<script>
+(function(){
+const stage=document.getElementById('stage');
+const scene=new THREE.Scene();
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const labelR=new THREE.CSS2DRenderer();
+labelR.domElement.style.position='absolute';labelR.domElement.style.top='0';labelR.domElement.style.pointerEvents='none';
+stage.appendChild(labelR.domElement);
+
+const camera=new THREE.PerspectiveCamera(45,1,0.05,100);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.target.set(0.1,1.0,0.9);
+controls.maxPolarAngle=Math.PI/2-0.02;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0xb9ad9c,0.65));
+const sun=new THREE.DirectionalLight(0xfff4e6,0.65);
+sun.position.set(5,7,6); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6});
+scene.add(sun);
+
+// 바닥: 동화 진 오리진 어반 밀크티 JB003 (98 × 805, 색상은 근사치)
+function floorTex(){
+  const W=1024,H=1024, LEN=3.22, ACR=2.94, rows=30, cv=document.createElement('canvas');
+  cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  const ph=H/rows, pl=W/4; let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  for(let r=0;r<rows;r++){
+    const off=rnd()*pl;
+    for(let i=-1;i<5;i++){
+      const x=i*pl+off, l=58+rnd()*6, s=18+rnd()*8, h=30+rnd()*6;
+      g.fillStyle=`hsl(${h},${s}%,${l}%)`; g.fillRect(x,r*ph,pl,ph);
+      for(let k=0;k<7;k++){ g.strokeStyle=`hsla(${h-4},${s+6}%,${l-10-rnd()*6}%,${0.12+rnd()*0.12})`; g.lineWidth=0.6+rnd();
+        const y=r*ph+rnd()*ph; g.beginPath(); g.moveTo(x,y);
+        for(let t=1;t<=8;t++) g.lineTo(x+pl*t/8, y+(rnd()-0.5)*3); g.stroke(); }
+      g.fillStyle='rgba(80,64,48,.35)'; g.fillRect(x,r*ph,1.2,ph);
+    }
+    g.fillStyle='rgba(80,64,48,.3)'; g.fillRect(0,r*ph,W,1);
+  }
+  const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.anisotropy=8; t.repeat.set(9.05/LEN,6/ACR); return t;
+}
+// 하부장 도어: 죠수아 라이트 (밝은 오크계열 세로결, 색상은 근사치)
+function woodTex(){
+  const W=256,H=1024,cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  let seed=11; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  g.fillStyle='hsl(36,30%,76%)'; g.fillRect(0,0,W,H);
+  for(let k=0;k<70;k++){
+    const x0=rnd()*W, a=0.08+rnd()*0.14, l=58+rnd()*10;
+    g.strokeStyle=`hsla(32,30%,${l}%,${a})`; g.lineWidth=0.6+rnd()*2.2;
+    g.beginPath(); g.moveTo(x0,0);
+    for(let y=0;y<=H;y+=32) g.lineTo(x0+Math.sin(y/140+k)*4+(rnd()-0.5)*1.5,y);
+    g.stroke();
+  }
+  const t=new THREE.CanvasTexture(cv); t.anisotropy=8; return t;
+}
+// 타일: 밝은 그레이 대형 타일 600×1200 (처음 사진 기준 근사치)
+let _tileCv=null;
+function tileCanvas(){
+  if(_tileCv) return _tileCv;
+  const W=256,H=512,cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  let seed=5; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  g.fillStyle='hsl(36,7%,80%)'; g.fillRect(0,0,W,H);
+  for(let i=0;i<260;i++){ const r=8+rnd()*40; g.fillStyle=`hsla(36,6%,${74+rnd()*10}%,0.12)`; g.beginPath(); g.arc(rnd()*W,rnd()*H,r,0,7); g.fill(); }
+  g.fillStyle='hsl(36,5%,88%)'; g.fillRect(0,0,W,2); g.fillRect(0,0,2,H);
+  return _tileCv=cv;
+}
+function tileMat(w,h){
+  const t=new THREE.CanvasTexture(tileCanvas()); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8;
+  t.repeat.set(w/0.6,h/1.2);
+  return new THREE.MeshStandardMaterial({map:t,roughness:.45});
+}
+// materials
+const M={
+  floor:new THREE.MeshStandardMaterial({map:floorTex(),roughness:.55}),
+  wall:new THREE.MeshStandardMaterial({color:0xf1ebdf,roughness:.95}),
+  tile:new THREE.MeshStandardMaterial({color:0xcfcac2,roughness:.6}),
+  wood:new THREE.MeshStandardMaterial({map:woodTex(),roughness:.6}),
+  carcass:new THREE.MeshStandardMaterial({color:0xe4e1dc,roughness:.8}),
+  upper:new THREE.MeshStandardMaterial({color:0xc6c5c0,roughness:.7}), // 예림 포그그레이 (근사치)
+  top:new THREE.MeshStandardMaterial({color:0xf3f2ef,roughness:.35}),
+  steel:new THREE.MeshStandardMaterial({color:0xbfc3c7,metalness:.8,roughness:.3}),
+  black:new THREE.MeshStandardMaterial({color:0x1b1b1d,roughness:.15,metalness:.2}),
+  kick:new THREE.MeshStandardMaterial({color:0x6e6a64,roughness:.8}),
+  shelf:new THREE.MeshStandardMaterial({color:0xcfc9bf,roughness:.6}),
+  led:new THREE.MeshBasicMaterial({color:0xfff3c4})
+};
+function box(w,h,d,mat,x,y,z,parent){ // x,y,z = min corner
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  m.position.set(x+w/2,y+h/2,z+d/2); m.castShadow=true; m.receiveShadow=true;
+  (parent||scene).add(m); return m;
+}
+const labels=[];
+function label(text,x,y,z,cls){
+  const el=document.createElement('div'); el.className='lbl'+(cls?' '+cls:''); el.textContent=text;
+  const o=new THREE.CSS2DObject(el); o.position.set(x,y,z); scene.add(o); labels.push(o); return o;
+}
+// door fronts on a face. axis:'z+' front faces +z at plane z; 'x-' faces -x at plane x
+function fronts(axis,plane,a0,a1,y0,y1,splits,mat,parent){
+  const g=0.003,t=0.019;
+  let edges=[a0]; let acc=a0; const total=a1-a0;
+  const sum=splits.reduce((s,v)=>s+v,0);
+  splits.forEach(s=>{acc+=total*s/sum; edges.push(acc);});
+  for(let i=0;i<edges.length-1;i++){
+    const s=edges[i]+g,e=edges[i+1]-g,w=e-s;
+    if(axis==='z+') box(w,y1-y0-2*g,t,mat,s,y0+g,plane,parent);
+    if(axis==='x-') box(t,y1-y0-2*g,w,mat,plane-t,y0+g,s,parent);
+  }
+}
+function hDrawers(axis,plane,a0,a1,y0,y1,n,mat){
+  const h=(y1-y0)/n;
+  for(let i=0;i<n;i++) fronts(axis,plane,a0,a1,y0+i*h,y0+(i+1)*h,[1],mat);
+}
+
+const H=0.9, KICK=0.1, TOP=0.03, D1=0.65;
+const C=0.65;                         // corner (ㄱ자 꺾이는 부분)
+const runParts=[['싱크 하부 2도어',0.9,'d2'],['D/W',0.6,'dw'],['쿡탑 하부 서랍',0.6,'dr'],['양념장 300',0.3,'d1']];
+const L=C+runParts.reduce((s,p)=>s+p[1],0);   // 벽쪽 길이
+const LEGZ1=3.15;                     // ㄱ자 다리 끝 (벽에서 3150)
+
+// room
+const walls=new THREE.Group(); scene.add(walls);
+box(L+6.0,0.02,6,M.floor,-3.5,-0.02,-0.1);
+box(L+1.78,2.45,0.1,M.wall,-1.65,0,-0.1,walls);
+// 기둥 (폭 85, 깊이 650)
+box(0.085,2.45,D1,M.upper,-0.085,0,0,walls);
+label('기둥 85',-0.0425,1.9,D1+0.05);
+// 팬트리 (기둥과 면 맞춤, 깊이 650)
+const doorMat=new THREE.MeshStandardMaterial({color:0xe9e4da,roughness:.6});
+const PX0=-1.05, PX1=-0.085, PDW=(PX1-PX0)/2;
+box(PX1-PX0,0.23,D1,M.upper,PX0,2.22,0,walls);
+box(PDW-0.006,2.2,0.03,M.upper,PX0+0.003,0.02,D1-0.03);
+box(PDW-0.006,2.2,0.03,M.upper,PX0+PDW+0.003,0.02,D1-0.03);
+box(0.02,0.4,0.02,M.steel,PX0+PDW-0.04,0.9,D1); box(0.02,0.4,0.02,M.steel,PX0+PDW+0.02,0.9,D1);
+label('팬트리 도어 965',(PX0+PX1)/2,1.6,D1+0.05);
+label('기둥 600 + 팬트리 + 기둥 85 = 1650',-0.825,0.1,D1+0.2,'dim');
+// 팬트리 끝 기둥 600
+box(0.6,2.45,D1,M.upper,PX0-0.6,0,0,walls);
+label('기둥 600',PX0-0.3,1.9,D1+0.05);
+label('열린 공간',PX0-1.3,0.1,1.2,'dim');
+// 기둥 600 옆 안방 문 (기둥 앞면에서 650 뒤, 뒷벽 라인)
+const AX1=PX0-0.6, AW=0.9, AX0=AX1-AW;
+box(AW,2.45-2.1,0.1,M.wall,AX0,2.1,-0.1,walls);
+box(0.04,2.1,0.12,M.carcass,AX0,0,-0.11,walls);
+box(0.04,2.1,0.12,M.carcass,AX1-0.04,0,-0.11,walls);
+box(AW,0.04,0.12,M.carcass,AX0,2.06,-0.11,walls);
+box(AW-0.08,2.06,0.04,doorMat,AX0+0.04,0,-0.07,walls);
+box(0.12,0.02,0.04,M.steel,AX0+0.08,1.0,-0.03,walls);
+box(0.4,2.45,0.1,M.wall,AX0-0.4,0,-0.1,walls);
+label('안방 문',(AX0+AX1)/2,1.6,0.05);
+// 식탁 1800 × 850, 모서리 크게 둥글게 (R 350)
+{
+  const TW=0.85, TL=1.8, R=0.35, cx=-1.3, cz=0.7+0.65+TL/2;
+  const sh=new THREE.Shape(), x0=-TW/2, y0=-TL/2;
+  sh.moveTo(x0+R,y0); sh.lineTo(x0+TW-R,y0); sh.quadraticCurveTo(x0+TW,y0,x0+TW,y0+R);
+  sh.lineTo(x0+TW,y0+TL-R); sh.quadraticCurveTo(x0+TW,y0+TL,x0+TW-R,y0+TL);
+  sh.lineTo(x0+R,y0+TL); sh.quadraticCurveTo(x0,y0+TL,x0,y0+TL-R);
+  sh.lineTo(x0,y0+R); sh.quadraticCurveTo(x0,y0,x0+R,y0);
+  const top=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:0.03,bevelEnabled:false,curveSegments:24}),M.wood);
+  top.rotation.x=-Math.PI/2; top.position.set(cx,0.72,cz); top.castShadow=top.receiveShadow=true; scene.add(top);
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{
+    const lg=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.72,16),M.kick);
+    lg.position.set(cx+a*0.28,0.36,cz+b*0.6); lg.castShadow=true; scene.add(lg);
+  });
+  label('식탁 1800 × 850',cx,0.85,cz);
+}
+// 오른쪽 벽 + 창문
+box(0.1,2.45,1.8,tileMat(1.8,2.45),L+0.03,0,-0.1,walls);
+// 끝나는 면 45도 벽
+const frameMat=new THREE.MeshStandardMaterial({color:0xf2efe8,roughness:.5});
+const S=Math.SQRT1_2, DL=0.64;
+const diag=new THREE.Mesh(new THREE.BoxGeometry(0.1,2.45,DL),M.wall);
+diag.position.set(L+0.03+DL/2*S+0.05*S,1.225,1.7+DL/2*S-0.05*S);
+diag.rotation.y=Math.PI/4; diag.castShadow=diag.receiveShadow=true; walls.add(diag);
+label('45° 벽 640',L+0.03+DL/2*S,1.9,1.7+DL/2*S);
+// 45도 벽에서 반대쪽으로 90도 꺾인 벽 2480 + 문
+const EX=L+0.03+DL*S, EZ=1.7+DL*S;
+const seg=new THREE.Group(); seg.position.set(EX,0,EZ); seg.rotation.y=-3*Math.PI/4; walls.add(seg);
+box(2.48,2.45,0.1,M.upper,0,0,-0.1,seg);
+const DW=0.72, DX=2.48;
+box(DW,2.45-2.1,0.1,M.wall,DX,2.1,-0.1,seg);
+box(0.04,2.1,0.12,frameMat,DX,0,-0.11,seg);
+box(0.04,2.1,0.12,frameMat,DX+DW-0.04,0,-0.11,seg);
+box(DW,0.04,0.12,frameMat,DX,2.06,-0.11,seg);
+box(DW-0.08,2.06,0.04,doorMat,DX+0.04,0,-0.07,seg);
+box(0.12,0.02,0.04,M.steel,DX+DW-0.22,1.0,-0.03,seg);
+// 세탁실 (폭 1750 × 깊이 1300, 문 뒤쪽)
+const LW=1.75, LD=1.3, LX0=DX+DW-LW;
+const lfloor=new THREE.MeshStandardMaterial({color:0xbdb8b0,roughness:.7});
+box(LW,0.004,LD,lfloor,LX0,0.001,-0.1-LD,seg);
+box(LW+0.2,2.45,0.1,M.wall,LX0-0.1,0,-0.2-LD,seg);
+// 2480 벽과 맞닿는 세탁실 옆벽 + 문 720 (가정)
+const SDW=0.72, SD1=-0.1, SD0=SD1-SDW;
+box(0.1,2.45,SD0-(-0.1-LD),M.wall,LX0-0.1,0,-0.1-LD,seg);
+// (옆벽이 2480 벽 두께 안으로 들어가지 않도록 끝부분 제거)
+box(0.1,2.45-2.1,SDW,M.wall,LX0-0.1,2.1,SD0,seg);
+box(0.12,2.1,0.04,M.carcass,LX0-0.11,0,SD0,seg);
+box(0.12,2.1,0.04,M.carcass,LX0-0.11,0,SD1-0.04,seg);
+box(0.12,0.04,SDW,M.carcass,LX0-0.11,2.06,SD0,seg);
+box(0.04,2.06,SDW-0.08,doorMat,LX0-0.07,0,SD0+0.04,seg);
+box(0.04,0.02,0.12,M.steel,LX0-0.03,1.0,SD0+0.08,seg);
+box(0.1,2.45,LD,M.wall,LX0+LW,0,-0.1-LD,seg);
+box(0.1,2.45,0.1,M.upper,LX0+LW,0,-0.1,seg);
+const wm=new THREE.MeshStandardMaterial({color:0xeeeeec,roughness:.4});
+// 세탁기 위에 건조기 (직렬) – 세탁실 문과 반대쪽 모서리
+const wx=LX0+0.01, wz=-0.1-LD;
+box(0.686,0.98,0.75,wm,wx,0,wz,seg);
+box(0.686,0.02,0.75,M.steel,wx,0.98,wz,seg);
+box(0.686,0.98,0.75,wm,wx,1.0,wz,seg);
+const lc=(lx,lz)=>[EX-S*(lx+lz),EZ+S*(lx-lz)];
+let lq=lc(LX0+LW/2,-0.1-LD/2); label('세탁실 1750 × 1300',lq[0],1.6,lq[1]);
+lq=lc(wx+0.343,wz+0.375); label('세탁기 + 건조기 (위아래)',lq[0],2.15,lq[1]);
+lq=lc(LX0-0.05,(SD0+SD1)/2); label('세탁실 옆문 720',lq[0],1.7,lq[1]);
+const lp2=(d)=>new THREE.Vector3(EX-d*S,0,EZ+d*S);
+let q=lp2(1.24); label('2480',q.x,1.9,q.z);
+q=lp2(DX+DW/2); label('세탁실 문 720',q.x,1.6,q.z);
+// 문 끝에서 45도 안쪽으로 꺾인 벽 → 85 뒤 냉장고장
+const P=lp2(DX+DW);
+const FW=1.741, FD=0.7, SIDE=0.02, GAP=0.085;
+const FX1=P.x-GAP, FX0=FX1-FW-2*SIDE, FZ0=P.z;
+// 벽 안으로 넣은 냉장고장 자리 (앞면이 벽면과 일치), 안방문 라인까지 이어짐
+const TX0=PX0-0.6;
+box(FX1-TX0,2.45,0.1,M.wall,TX0,0,P.z+FD,walls);
+box(GAP,2.45,FD+0.1,M.upper,FX1,0,P.z,walls);
+label('85',P.x-0.0425,2.0,P.z-0.05,'dim');
+const fcab=new THREE.MeshStandardMaterial({color:0xdcd8d1,roughness:.6});
+const panel=new THREE.MeshStandardMaterial({color:0xe9e3d7,roughness:.45});
+box(SIDE,2.45,FD,fcab,FX0,0,FZ0); box(SIDE,2.45,FD,fcab,FX1-SIDE,0,FZ0);
+box(FW,2.45-1.9,FD-0.02,fcab,FX0+SIDE,1.9,FZ0+0.02);
+function pf(x0,x1,y0,y1,mat){box(x1-x0-0.006,y1-y0-0.006,0.02,mat,x0+0.003,y0+0.003,FZ0);}
+// 상부 수납 플랫 도어 4짝
+for(let i=0;i<4;i++){const a=FX0+SIDE+FW*i/4; pf(a,a+FW/4,1.9,2.45,fcab);}
+// 냉장고 왼쪽 키큰장 (안방문 라인까지)
+box(SIDE,2.45,FD,fcab,TX0,0,FZ0);
+const TW=FX0-(TX0+SIDE);
+box(TW,2.45,FD-0.02,fcab,TX0+SIDE,0,FZ0+0.02);
+for(let i=0;i<2;i++){const a=TX0+SIDE+TW*i/2; pf(a,a+TW/2,0.02,1.9,fcab); pf(a,a+TW/2,1.9,2.45,fcab);}
+label('키큰장 ('+Math.round(TW*1000)+')',TX0+SIDE+TW/2,1.2,FZ0-0.05);
+label('복도 시작',TX0-0.6,0.1,FZ0-0.6,'dim');
+// 김치플러스 키친핏 4도어 795 (왼쪽)
+const g2=(FW-0.912-0.795)/3;
+const kx0=FX0+SIDE+g2, kx1=kx0+0.795, RH=1.853;
+box(0.795,RH-0.02,0.677,M.carcass,kx0,0.02,FZ0+0.02);
+pf(kx0,(kx0+kx1)/2,1.15,RH,panel); pf((kx0+kx1)/2,kx1,1.15,RH,panel);
+pf(kx0,kx1,0.6,1.15,panel); pf(kx0,kx1,0.02,0.6,panel);
+label('김치플러스 키친핏 4도어 (795)',(kx0+kx1)/2,1.0,FZ0-0.05);
+// 비스포크 냉장고 키친핏 4도어 912 (오른쪽)
+const rx0=kx1+g2, rx1=rx0+0.912;
+box(0.912,RH-0.02,0.677,M.carcass,rx0,0.02,FZ0+0.02);
+pf(rx0,(rx0+rx1)/2,0.95,RH,panel); pf((rx0+rx1)/2,rx1,0.95,RH,panel);
+pf(rx0,(rx0+rx1)/2,0.02,0.95,panel); pf((rx0+rx1)/2,rx1,0.02,0.95,panel);
+label('비스포크 냉장고 키친핏 4도어 (912)',(rx0+rx1)/2,1.4,FZ0-0.05);
+label('냉장고장 내부 1741 × 깊이 700',(FX0+FX1)/2,2.2,FZ0-0.05,'dim');
+
+label('창문 벽 약 1700',L-0.1,0.25,0.85,'dim');
+const glass=new THREE.MeshStandardMaterial({color:0x9fb3c2,roughness:.1,metalness:.1,transparent:true,opacity:.75});
+const WZ0=0.6,WZ1=1.4,WY0=1.25,WY1=1.65;
+box(0.05,WY1-WY0,WZ1-WZ0,frameMat,L-0.02,WY0,WZ0,walls);
+box(0.01,WY1-WY0-0.16,(WZ1-WZ0)/2-0.12,glass,L-0.03,WY0+0.08,WZ0+0.08,walls);
+box(0.01,WY1-WY0-0.16,(WZ1-WZ0)/2-0.12,glass,L-0.03,WY0+0.08,(WZ0+WZ1)/2+0.04,walls);
+box(0.012,WY1-WY0-0.08,0.03,frameMat,L-0.035,WY0+0.04,(WZ0+WZ1)/2-0.015,walls);
+label('창문',L-0.1,WY1+0.1,(WZ0+WZ1)/2);
+
+// ---- back run + ㄱ자 leg
+box(L,KICK,D1-0.06,M.kick,0,0,0);
+box(L,H-TOP-KICK,D1-0.02,M.carcass,0,KICK,0);
+box(L,TOP,D1,M.top,0,H-TOP,0);
+// 상부장과 하부장 사이 벽 타일
+box(L+0.03,1.5-H,0.006,tileMat(L+0.03,1.5-H),0,H,0);
+box(C-0.06,KICK,LEGZ1-D1,M.kick,0,0,D1);
+box(C-0.02,H-TOP-KICK,LEGZ1-D1,M.carcass,0,KICK,D1);
+box(C+0.02,TOP,LEGZ1-D1+0.01,M.top,-0.02,H-TOP,D1);
+box(C+0.02,H,0.03,M.top,-0.02,0,LEGZ1);       // 끝 마감 패널
+// 튀어나온 장 뒷면: 걸레받이 없이 바닥까지 여닫이 도어 (조슈아라이트)
+box(0.02,KICK,LEGZ1-D1,M.carcass,0,0,D1);
+fronts('x-',0,D1,LEGZ1,0.004,H-TOP,[1,1,1,1],M.wood);
+label('뒷면 여닫이 도어 (걸레받이 없음)',-0.15,H*0.5,(D1+LEGZ1)/2);
+box(0.03,H,0.03,M.top,L,0,0);
+box(0.03,H,D1+0.01,M.top,L,0,0);
+
+let x=C, sinkX=0, cookX=0;
+runParts.forEach(([name,w,kind])=>{
+  const y0=KICK,y1=H-TOP,z=D1-0.02;
+  if(kind==='d2') fronts('z+',z,x,x+w,y0,y1,[1,1],M.wood);
+  if(kind==='d1') fronts('z+',z,x,x+w,y0,y1,[1],M.wood);
+  if(kind==='dw') fronts('z+',z,x,x+w,y0,y1,[1],M.wood);
+  if(kind==='dr') hDrawers('z+',z,x,x+w,y0,y1,3,M.wood);
+  if(kind==='d2') sinkX=x+w/2;
+  if(kind==='dr') cookX=x+w/2;
+  label(name,x+w/2,H*0.5,D1+0.08);
+  x+=w;
+});
+// corner blind panel on back run
+fronts('z+',D1-0.02,0,C,KICK,H-TOP,[1],M.wood);
+// leg fronts facing +x (주방 안쪽)
+function frontsX(plane,a0,a1,y0,y1,splits,mat){
+  const g=0.003,t=0.019; let edges=[a0],acc=a0; const sum=splits.reduce((s,v)=>s+v,0);
+  splits.forEach(s=>{acc+=(a1-a0)*s/sum;edges.push(acc);});
+  for(let i=0;i<edges.length-1;i++){const s=edges[i]+g,e=edges[i+1]-g; box(t,y1-y0-2*g,e-s,mat,plane,y0+g,s);}
+}
+const lp=[0.95,0.95,0.6]; let z=D1;
+frontsX(C-0.02,z,z+lp[0],KICK,H-TOP,[1],M.wood); label('? 수납',C+0.1,H*0.5,z+lp[0]/2); z+=lp[0];
+frontsX(C-0.02,z,z+lp[1],KICK,H-TOP,[1],M.wood); label('? 수납',C+0.1,H*0.5,z+lp[1]/2); z+=lp[1];
+const dh=(H-TOP-KICK)/3;
+for(let i=0;i<3;i++) frontsX(C-0.02,z,z+lp[2],KICK+i*dh,KICK+(i+1)*dh,[1],M.wood);
+label('3단 서랍',C+0.1,H*0.5,z+lp[2]/2);
+
+// sink & cooktop
+box(0.8,0.012,0.46,M.steel,sinkX-0.4,H-0.004,0.1);
+box(0.03,0.32,0.03,M.steel,sinkX-0.015,H,0.05);
+box(0.03,0.03,0.2,M.steel,sinkX-0.015,H+0.29,0.05);
+label('싱크',sinkX,H+0.15,0.35);
+box(0.6,0.008,0.52,M.black,cookX-0.3,H,0.06);
+label('쿡탑',cookX,H+0.12,0.32);
+label('깊이 650',L-0.15,H+0.08,D1/2,'dim');
+label('높이 900',L-0.2,H/2,D1+0.1,'dim');
+label('싱크대 폭 3050',L/2,0.05,D1+0.15,'dim');
+label('튀어나온 장 3150',C+0.15,0.05,LEGZ1-0.2,'dim');
+
+// ---- upper cabinets (blue) – 모두 플랫 도어
+const upper=new THREE.Group(); scene.add(upper);
+const UY0=1.5, UY1=2.3, UD=0.35;
+const hoodW=0.7, hx0=cookX-hoodW/2, hx1=cookX+hoodW/2;
+const ups=[[0,hx0/2,[1,1]],[hx0/2,hx0,[1,1]],[hx0,hx1,[1,1]],[hx1,L,[1]]];
+ups.forEach(([a,b,sp])=>{
+  box(b-a,UY1-UY0,UD-0.02,M.carcass,a,UY0,0,upper);
+  fronts('z+',UD-0.02,a,b,UY0,UY1,sp,M.upper,upper);
+});
+// 빌트인 후드 하부 (플랫)
+box(hoodW-0.02,0.015,UD-0.04,M.steel,hx0+0.01,UY0-0.015,0.01,upper);
+// LED (초록)
+[[0.1,hx0/2-0.1],[hx0/2+0.1,hx0-0.1]].forEach(([a,b])=>{
+  box(b-a,0.01,0.02,M.led,a,UY0-0.01,UD-0.08,upper);
+  const pl=new THREE.PointLight(0xfff0c8,0.35,1.2); pl.position.set((a+b)/2,1.4,0.25); upper.add(pl);
+});
+const upperLabels=[
+  label('상부장',hx0/4,2.0,0.4),label('상부장',hx0*0.75,2.0,0.4),
+  label('후드장 (플랫)',cookX,2.0,0.4),label('상부장',(hx1+L)/2,2.0,0.4),
+  label('하부 조명',hx0/2,1.42,0.35)
+];
+
+// ---- views
+const views={
+  persp:{p:[-2.6,3.0,3.8],t:[1.0,0.9,1.6]},
+  top:{p:[0.6,11.5,2.4],t:[0.6,0,2.3]},
+  front:{p:[1.5,1.5,3.5],t:[1.5,1.2,0]},
+  fridge:{p:[1.7,1.5,1.0],t:[0.3,1.1,4.0]},
+  laundry:{p:[EX-1.114+2.4,4.4,EZ+2.174+2.4],t:[EX-1.114,0.4,EZ+2.174]}
+};
+let anim=null;
+function go(v,instant){
+  const to=views[v]; const p0=camera.position.clone(),t0=controls.target.clone();
+  const p1=new THREE.Vector3(...to.p),t1=new THREE.Vector3(...to.t);
+  if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){camera.position.copy(p1);controls.target.copy(t1);return;}
+  const start=performance.now();
+  anim=(now)=>{let k=Math.min(1,(now-start)/600);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    camera.position.lerpVectors(p0,p1,k);controls.target.lerpVectors(t0,t1,k); if(k>=1)anim=null;};
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  go(b.dataset.view);
+}));
+function toggle(id,fn){const b=document.getElementById(id);b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);fn(on);});}
+toggle('tLabels',on=>labels.forEach(l=>l.visible=on&&(upper.visible||!upperLabels.includes(l))));
+toggle('tUpper',on=>{upper.visible=on;upperLabels.forEach(l=>l.visible=on&&document.getElementById('tLabels').getAttribute('aria-pressed')==='true');});
+toggle('tWalls',on=>walls.visible=on);
+
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);labelR.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
+  if(w<600){views.persp.p=[-3.8,4.0,4.6];} }
+window.addEventListener('resize',resize); resize(); go('persp',true);
+// CSS2D labels hide behind? keep simple
+renderer.setAnimationLoop(now=>{ if(anim)anim(now); controls.update(); renderer.render(scene,camera); labelR.render(scene,camera); });
+})();
+</script>
+</body>
+</html>
