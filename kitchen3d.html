@@ -579,17 +579,20 @@ for(let i=0;i<2;i++){const a=TX0+SIDE+TW*i/2; pf(a,a+TW/2,OY1,2.4,fcab);}
 label('키큰장 ('+Math.round(TW*1000)+', 중간 오픈)',TX0+SIDE+TW/2,1.35,FZ0-0.05);
 label('복도 시작',TX0-0.6,0.1,FZ0-0.6,'dim');
 // 김치플러스 키친핏 4도어 + 비스포크 냉장고 키친핏 4도어 (합계 폭 1717 × 높이 1873)
-const KW=0.805, RW=0.912, RH=1.873, g2=(FW-KW-RW)/3;
+const KW=0.805, RW=0.912, RH=1.873, RM=0.83, KM=(0.02+RM)/2, g2=(FW-KW-RW)/3;
 const kx0=FX0+SIDE+g2, kx1=kx0+KW;
 box(KW,RH-0.02,0.677,M.carcass,kx0,0.02,FZ0+0.02);
-pf(kx0,(kx0+kx1)/2,1.15,RH,panel); pf((kx0+kx1)/2,kx1,1.15,RH,panel);
-pf(kx0,kx1,0.6,1.15,panel); pf(kx0,kx1,0.02,0.6,panel);
+pf(kx0,(kx0+kx1)/2,RM+0.012,RH,panel); pf((kx0+kx1)/2,kx1,RM+0.012,RH,panel);
+pf(kx0,kx1,KM+0.01,RM-0.012,panel); pf(kx0,kx1,0.02,KM-0.01,panel);
+box(KW-0.006,0.024,0.02,M.black,kx0+0.003,RM-0.012,FZ0);          // 김치플러스 상단 블랙 가로띠
+box(KW-0.006,0.02,0.02,M.black,kx0+0.003,KM-0.01,FZ0);            // 김치플러스 하단 블랙 가로띠
 label('김치플러스 4도어 (805)',(kx0+kx1)/2,1.0,FZ0-0.05);
 // 비스포크 냉장고 키친핏 4도어 912 (오른쪽)
 const rx0=kx1+g2, rx1=rx0+RW;
 box(RW,RH-0.02,0.677,M.carcass,rx0,0.02,FZ0+0.02);
-pf(rx0,(rx0+rx1)/2,0.95,RH,panel); pf((rx0+rx1)/2,rx1,0.95,RH,panel);
-pf(rx0,(rx0+rx1)/2,0.02,0.95,panel); pf((rx0+rx1)/2,rx1,0.02,0.95,panel);
+pf(rx0,(rx0+rx1)/2,RM+0.012,RH,panel); pf((rx0+rx1)/2,rx1,RM+0.012,RH,panel);
+pf(rx0,(rx0+rx1)/2,0.02,RM-0.012,panel); pf((rx0+rx1)/2,rx1,0.02,RM-0.012,panel);
+box(RW-0.006,0.024,0.02,M.black,rx0+0.003,RM-0.012,FZ0);          // 비스포크 블랙 가로띠
 label('비스포크 냉장고 4도어 (912)',(rx0+rx1)/2,1.4,FZ0-0.05);
 label('냉장고장 내부 1741 × 깊이 700 (냉장고 1717 × 1873)',(FX0+FX1)/2,2.2,FZ0-0.05,'dim');
 
