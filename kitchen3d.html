@@ -34,8 +34,14 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px}
 details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
 .lbl{font-family:inherit;font-size:11.5px;padding:2px 7px;border-radius:4px;background:rgba(30,30,30,.78);color:#fff;white-space:nowrap;pointer-events:none}
 .lbl.dim{background:rgba(58,90,140,.9)}
-.hint{position:absolute;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));font-size:12px;color:var(--muted)}
-@media (max-width:560px){ .panel{font-size:12.5px;padding:10px 12px} .panel details{display:none} }
+.hint{position:absolute;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));font-size:12px;color:var(--muted)}
+.dpad{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:8px;user-select:none;-webkit-user-select:none;touch-action:none}
+.dpad-grid{display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px);gap:4px}
+.dpad-elev{display:flex;flex-direction:column;gap:4px}
+.dpad button{width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-size:15px;opacity:.88;touch-action:none}
+.dpad button:active,.dpad button.active{background:var(--accent);border-color:var(--accent);color:#fff;opacity:1}
+.dpad-grid .sp{pointer-events:none}
+@media (max-width:560px){ .panel{font-size:12.5px;padding:10px 12px} .panel details{display:none} .hint{display:none} .dpad button{width:44px;height:44px} .dpad-grid{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px)} }
 </style>
 </head>
 <body>
@@ -54,6 +60,7 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
     <button id="tLabels" aria-pressed="true">라벨</button>
     <button id="tUpper" aria-pressed="true">상부장</button>
     <button id="tWalls" aria-pressed="true">벽</button>
+    <button id="tLiving" aria-pressed="true">거실 벽</button>
   </div>
   <details>
     <summary>가정한 내용 보기</summary>
@@ -74,7 +81,18 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
     </ul>
   </details>
 </div>
-<div class="hint">드래그 회전 · 휠/핀치 위치 확대 · 더블클릭(탭) 시점 이동</div>
+<div class="hint">드래그 회전 · 휠/핀치 위치 확대 · 더블클릭(탭) 시점 이동 · 방향키/WASD 이동</div>
+<div class="dpad" aria-label="시점 이동 가상키">
+  <div class="dpad-grid">
+    <span class="sp"></span><button type="button" data-dir="fwd" aria-label="앞으로">▲</button><span class="sp"></span>
+    <button type="button" data-dir="left" aria-label="왼쪽">◀</button><span class="sp"></span><button type="button" data-dir="right" aria-label="오른쪽">▶</button>
+    <span class="sp"></span><button type="button" data-dir="back" aria-label="뒤로">▼</button><span class="sp"></span>
+  </div>
+  <div class="dpad-elev">
+    <button type="button" data-dir="up" aria-label="위로">↑</button>
+    <button type="button" data-dir="down" aria-label="아래로">↓</button>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -337,24 +355,26 @@ box(AW,0.04,0.12,doorMat,AX0,2.06,-0.11,walls);
 box(AW-0.08,2.06,0.04,doorMat,AX0+0.04,0,-0.07,walls);
 box(0.12,0.02,0.04,M.steel,AX0+0.08,1.0,-0.03,walls);
 label('안방 문',(AX0+AX1)/2,1.6,0.05);
-// 안방 문 끝 → 3310 벽 → 90° 꺾어 5000 대형창 벽 → 90° 꺾어 4160 벽
+// 안방 문 끝 → 3310 벽 → 90° 꺾어 5000 대형창 벽 → 90° 꺾어 3160 벽 → 270° 복도 벽
+const livingWalls=new THREE.Group(); walls.add(livingWalls);
 const WX0=AX0-3.31;
-box(3.31,2.45,0.1,M.wall,WX0,0,-0.1,walls);
-label('3310',(AX0+WX0)/2,1.9,0.05,'dim');
-box(0.1,2.45,0.3,M.wall,WX0-0.1,0,-0.1,walls);
-box(0.1,2.45,0.3,M.wall,WX0-0.1,0,4.8,walls);
-box(0.1,0.3,4.6,M.wall,WX0-0.1,0,0.2,walls);
-box(0.1,0.2,4.6,M.wall,WX0-0.1,2.25,0.2,walls);
-box(0.06,0.04,4.6,frameMat,WX0-0.08,0.3,0.2,walls);
-box(0.06,0.04,4.6,frameMat,WX0-0.08,2.21,0.2,walls);
-for(let i=0;i<=4;i++) box(0.06,1.95,0.04,frameMat,WX0-0.08,0.3,0.2+i*4.6/4-(i===4?0.04:i===0?0:0.02),walls);
-box(0.012,1.87,4.52,glass,WX0-0.056,0.34,0.24,walls);
-label('5000 (대형창)',WX0+0.15,2.0,2.5,'dim');
-box(3.16,2.45,0.1,M.wall,WX0,0,5.0,walls);
-label('3160',WX0+1.58,1.9,4.95,'dim');
-// 3160 끝에서 270° 꺾어 복도 벽 (+z 방향)
-box(0.1,2.45,2.4,M.wall,WX0+3.16-0.1,0,5.1,walls);
-label('복도 (폭 1200)',WX0+3.16+0.6,0.2,6.2,'dim');
+box(3.31,2.45,0.1,M.wall,WX0,0,-0.1,livingWalls);
+box(0.1,2.45,0.3,M.wall,WX0-0.1,0,-0.1,livingWalls);
+box(0.1,2.45,0.3,M.wall,WX0-0.1,0,4.8,livingWalls);
+box(0.1,0.3,4.6,M.wall,WX0-0.1,0,0.2,livingWalls);
+box(0.1,0.2,4.6,M.wall,WX0-0.1,2.25,0.2,livingWalls);
+box(0.06,0.04,4.6,frameMat,WX0-0.08,0.3,0.2,livingWalls);
+box(0.06,0.04,4.6,frameMat,WX0-0.08,2.21,0.2,livingWalls);
+for(let i=0;i<=4;i++) box(0.06,1.95,0.04,frameMat,WX0-0.08,0.3,0.2+i*4.6/4-(i===4?0.04:i===0?0:0.02),livingWalls);
+box(0.012,1.87,4.52,glass,WX0-0.056,0.34,0.24,livingWalls);
+box(3.16,2.45,0.1,M.wall,WX0,0,5.0,livingWalls);
+box(0.1,2.45,2.4,M.wall,WX0+3.16-0.1,0,5.1,livingWalls);
+const livingLabels=[
+  label('3310',(AX0+WX0)/2,1.9,0.05,'dim'),
+  label('5000 (대형창)',WX0+0.15,2.0,2.5,'dim'),
+  label('3160',WX0+1.58,1.9,4.95,'dim'),
+  label('복도 (폭 1200)',WX0+3.16+0.6,0.2,6.2,'dim')
+];
 // 식탁 1800 × 850, 모서리 크게 둥글게 (R 350)
 {
   const TW=0.85, TL=1.8, R=0.35, cx=-0.85, cz=0.7+0.65+TL/2;
@@ -420,6 +440,18 @@ lq=lc(LX0-0.05,(SD0+SD1)/2); label('세탁실 옆문 720',lq[0],1.7,lq[1]);
 const lp2=(d)=>new THREE.Vector3(EX-d*S,0,EZ+d*S);
 let q=lp2(1.24); label('2480',q.x,1.9,q.z);
 q=lp2(DX+DW/2); label('세탁실 문 720',q.x,1.6,q.z);
+// 640 45° 벽 코너부터 2480 벽을 따라 주방수납장 2개 (각 1000 × 550 × 850, 스텐 상판)
+{
+  const sideCabs=new THREE.Group(); sideCabs.position.set(EX,0,EZ); sideCabs.rotation.y=-3*Math.PI/4; scene.add(sideCabs);
+  const SW=1.0, SD=0.55, SH=0.85, STOP=0.03;
+  for(let i=0;i<2;i++){
+    const x0=i*SW;
+    box(SW-0.004,SH-STOP,SD-0.02,M.carcass,x0+0.002,0,0,sideCabs);
+    fronts('z+',SD-0.02,x0,x0+SW,0.004,SH-STOP,[1,1],M.upper,sideCabs);
+    box(SW-0.002,STOP,SD,M.steel,x0+0.001,SH-STOP,0,sideCabs);
+    const p=lc(x0+SW/2,SD/2); label('주방수납장',p[0],SH+0.12,p[1]);
+  }
+}
 // 문 끝에서 45도 안쪽으로 꺾인 벽 → 160 뒤 냉장고장
 const P=lp2(DX+DW);
 const FW=1.741, FD=0.7, SIDE=0.02, GAP=0.16;
@@ -448,6 +480,7 @@ box(TW+SIDE,OY1-OY0,BACK,M.wood,TX0,OY0,FZ0+FD-BACK);
 box(TW+SIDE,0.02,FD-BACK,M.wood,TX0,OY0,FZ0);
 box(TW+SIDE,0.02,FD-BACK,M.wood,TX0,(OY0+OY1)/2-0.01,FZ0);
 box(TW+SIDE,0.02,FD-BACK,M.wood,TX0,OY1-0.02,FZ0);
+box(0.015,OY1-OY0-0.04,FD-BACK,M.wood,FX0-0.015,OY0+0.02,FZ0);
 box(TW+SIDE-0.04,0.006,0.015,M.led,TX0+0.02,OY1-0.026,FZ0+0.06);
 // 상부 수납장 (1900 ~ 2450)
 box(SIDE,2.45-OY1,FD,fcab,TX0,OY1,FZ0);
@@ -579,9 +612,10 @@ document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',(
   go(b.dataset.view);
 }));
 function toggle(id,fn){const b=document.getElementById(id);b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);fn(on);});}
-toggle('tLabels',on=>labels.forEach(l=>l.visible=on&&(upper.visible||!upperLabels.includes(l))));
+toggle('tLabels',on=>labels.forEach(l=>l.visible=on&&(upper.visible||!upperLabels.includes(l))&&(livingWalls.visible||!livingLabels.includes(l))));
 toggle('tUpper',on=>{upper.visible=on;upperLabels.forEach(l=>l.visible=on&&document.getElementById('tLabels').getAttribute('aria-pressed')==='true');});
 toggle('tWalls',on=>walls.visible=on);
+toggle('tLiving',on=>{livingWalls.visible=on;livingLabels.forEach(l=>l.visible=on&&document.getElementById('tLabels').getAttribute('aria-pressed')==='true');});
 
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);labelR.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
   if(w<600){views.persp.p=[-3.8,4.0,4.6];} }
@@ -626,7 +660,44 @@ renderer.domElement.addEventListener('touchstart',e=>{
   else{ lastTap=now; tapX=t.clientX; tapY=t.clientY; }
 },{passive:true});
 
+// 키보드 방향키(WASD, Q/E) 및 모바일 가상키 이동
+const moveKeys={fwd:false,back:false,left:false,right:false,up:false,down:false};
+const keyMap={ArrowUp:'fwd',KeyW:'fwd',ArrowDown:'back',KeyS:'back',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyE:'up',PageUp:'up',KeyQ:'down',PageDown:'down'};
+window.addEventListener('keydown',e=>{
+  const d=keyMap[e.code]; if(!d) return;
+  if(e.code.startsWith('Arrow')) e.preventDefault();
+  anim=null; moveKeys[d]=true;
+});
+window.addEventListener('keyup',e=>{ const d=keyMap[e.code]; if(d) moveKeys[d]=false; });
+window.addEventListener('blur',()=>{ for(const k in moveKeys) moveKeys[k]=false; });
+document.querySelectorAll('.dpad button[data-dir]').forEach(b=>{
+  const d=b.dataset.dir;
+  const on=e=>{e.preventDefault();anim=null;moveKeys[d]=true;b.classList.add('active');};
+  const off=()=>{moveKeys[d]=false;b.classList.remove('active');};
+  b.addEventListener('pointerdown',on);
+  b.addEventListener('pointerup',off);
+  b.addEventListener('pointercancel',off);
+  b.addEventListener('pointerleave',off);
+});
+
+const _fwd=new THREE.Vector3(), _rgt=new THREE.Vector3(), _mv=new THREE.Vector3();
+let lastFrame=performance.now();
 renderer.setAnimationLoop(now=>{
+  const dt=Math.min(0.05,(now-lastFrame)/1000); lastFrame=now;
+  if(moveKeys.fwd||moveKeys.back||moveKeys.left||moveKeys.right||moveKeys.up||moveKeys.down){
+    camera.getWorldDirection(_fwd); _fwd.y=0; if(_fwd.lengthSq()>1e-6)_fwd.normalize(); else _fwd.set(0,0,-1);
+    _rgt.crossVectors(_fwd,camera.up).normalize();
+    _mv.set(0,0,0);
+    if(moveKeys.fwd) _mv.add(_fwd);
+    if(moveKeys.back) _mv.sub(_fwd);
+    if(moveKeys.right) _mv.add(_rgt);
+    if(moveKeys.left) _mv.sub(_rgt);
+    if(_mv.lengthSq()>0) _mv.normalize().multiplyScalar(2.6*dt);
+    if(moveKeys.up) _mv.y+=1.8*dt;
+    if(moveKeys.down) _mv.y-=1.8*dt;
+    if(camera.position.y+_mv.y<0.25) _mv.y=Math.max(0,0.25-camera.position.y);
+    camera.position.add(_mv); controls.target.add(_mv);
+  }
   if(anim)anim(now);
   controls.update();
   const dist=camera.position.distanceTo(controls.target);
