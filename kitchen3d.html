@@ -73,6 +73,7 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
     <button id="tLiving" aria-pressed="true">거실 벽</button>
     <button id="tSideWood" aria-pressed="false">수납장 우드</button>
     <button id="tTileDir" aria-pressed="false">창문타일 가로</button>
+    <button id="tFurniture" aria-pressed="true">가구 배치</button>
   </div>
   <details>
     <summary>가정한 내용 보기</summary>
@@ -396,6 +397,8 @@ const livingLabels=[
   label('3160',WX0+1.58,1.9,4.95,'dim'),
   label('복도 (폭 1200)',WX0+3.16+0.6,0.2,6.2,'dim')
 ];
+// 가구 배치 그룹 (식탁 + 주방수납장)
+const furniture=new THREE.Group(), furnitureLabels=[]; scene.add(furniture);
 // 식탁 1800 × 850, 양 끝 반타원(캡슐형 R 425)
 {
   const TW=0.85, TL=1.8, R=TW/2, cx=-0.85, cz=0.7+0.65+TL/2;
@@ -406,12 +409,12 @@ const livingLabels=[
   sh.absarc(0,TL/2-R,R,0,Math.PI,false);
   sh.lineTo(-R,-TL/2+R);
   const top=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:0.03,bevelEnabled:true,bevelThickness:0.003,bevelSize:0.003,bevelSegments:3,curveSegments:32}),M.wood);
-  top.rotation.x=-Math.PI/2; top.position.set(cx,0.72,cz); top.castShadow=top.receiveShadow=true; scene.add(top);
+  top.rotation.x=-Math.PI/2; top.position.set(cx,0.72,cz); top.castShadow=top.receiveShadow=true; furniture.add(top);
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{
     const lg=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.72,16),M.kick);
-    lg.position.set(cx+a*0.24,0.36,cz+b*0.52); lg.castShadow=true; scene.add(lg);
+    lg.position.set(cx+a*0.24,0.36,cz+b*0.52); lg.castShadow=true; furniture.add(lg);
   });
-  label('식탁 1800 × 850',cx,0.85,cz);
+  furnitureLabels.push(label('식탁 1800 × 850',cx,0.85,cz));
 }
 // 오른쪽 벽 + 창문
 const winTileMat=tileMat(1.8,2.4);
@@ -466,7 +469,7 @@ q=lp2(DX+DW/2); label('세탁실 문 720',q.x,1.6,q.z);
 // 640 45° 벽 코너부터 2480 벽을 따라 주방수납장 2개 (각 1000 × 550 × 850, 스텐 상판)
 const sideCabParts=[];
 {
-  const sideCabs=new THREE.Group(); sideCabs.position.set(EX,0,EZ); sideCabs.rotation.y=-3*Math.PI/4; scene.add(sideCabs);
+  const sideCabs=new THREE.Group(); sideCabs.position.set(EX,0,EZ); sideCabs.rotation.y=-3*Math.PI/4; furniture.add(sideCabs);
   const SW=1.0, SD=0.55, SH=0.85, STOP=0.03;
   for(let i=0;i<2;i++){
     const x0=i*SW;
@@ -476,7 +479,7 @@ const sideCabParts=[];
     fronts('z+',SD-0.02,x0,x0+SW,0.004,SH-STOP,[1,1],M.upper,sideCabs);
     for(let k=prevLen;k<sideCabs.children.length;k++) sideCabParts.push({m:sideCabs.children[k],d:M.upper});
     box(SW-0.002,STOP,SD,M.steel,x0+0.001,SH-STOP,0,sideCabs);
-    const p=lc(x0+SW/2,SD/2); label('주방수납장',p[0],SH+0.12,p[1]);
+    const p=lc(x0+SW/2,SD/2); furnitureLabels.push(label('주방수납장',p[0],SH+0.12,p[1]));
   }
 }
 // 문 끝에서 45도 안쪽으로 꺾인 벽 → 160 뒤 냉장고장
@@ -683,13 +686,14 @@ document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',(
   go(b.dataset.view);
 }));
 function toggle(id,fn){const b=document.getElementById(id);b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);fn(on);});}
-toggle('tLabels',on=>labels.forEach(l=>l.visible=on&&(upper.visible||!upperLabels.includes(l))&&(livingWalls.visible||!livingLabels.includes(l))));
+toggle('tLabels',on=>labels.forEach(l=>l.visible=on&&(upper.visible||!upperLabels.includes(l))&&(livingWalls.visible||!livingLabels.includes(l))&&(furniture.visible||!furnitureLabels.includes(l))));
 toggle('tUpper',on=>{upper.visible=on;upperLabels.forEach(l=>l.visible=on&&document.getElementById('tLabels').getAttribute('aria-pressed')==='true');});
 toggle('tFlap',on=>{upperVert.visible=!on;upperFlap.visible=on;});
 toggle('tWalls',on=>walls.visible=on);
 toggle('tLiving',on=>{livingWalls.visible=on;livingLabels.forEach(l=>l.visible=on&&document.getElementById('tLabels').getAttribute('aria-pressed')==='true');});
 toggle('tSideWood',on=>sideCabParts.forEach(({m,d})=>m.material=on?M.wood:d));
 toggle('tTileDir',on=>{[winTileMat.map,winTileMat.bumpMap].forEach(t=>{t.rotation=on?Math.PI/2:0;t.repeat.set(on?2.4/0.6:1.8/0.6,on?1.8/1.2:2.4/1.2);});});
+toggle('tFurniture',on=>{furniture.visible=on;furnitureLabels.forEach(l=>l.visible=on&&document.getElementById('tLabels').getAttribute('aria-pressed')==='true');});
 {
   const pnl=document.getElementById('panel'), tp=document.getElementById('tPanel');
   const setPanel=open=>{ pnl.classList.toggle('collapsed',!open); tp.setAttribute('aria-expanded',open); tp.textContent=open?'접기':'펼치기'; };
