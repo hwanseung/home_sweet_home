@@ -68,8 +68,11 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
   <div class="row">
     <button id="tLabels" aria-pressed="true">라벨</button>
     <button id="tUpper" aria-pressed="true">상부장</button>
+    <button id="tFlap" aria-pressed="false">2단 플랩장</button>
     <button id="tWalls" aria-pressed="true">벽</button>
     <button id="tLiving" aria-pressed="true">거실 벽</button>
+    <button id="tSideWood" aria-pressed="false">수납장 우드</button>
+    <button id="tTileDir" aria-pressed="false">창문타일 가로</button>
   </div>
   <details>
     <summary>가정한 내용 보기</summary>
@@ -85,7 +88,7 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
       <li>ㄱ자 꺾인 쪽: 벽에서 3150 (수납 950 ×2 + 3단 서랍 600)</li>
       <li>상부장 전부 플랫 도어, 후드장도 빌트인으로 채움</li>
       <li>상부장 아래 조명 (걸이선반 없음)</li>
-      <li>왼쪽: 기둥 85 → 팬트리 965(양문, 깊이 650 면 맞춤) → 기둥 600, 합치면 1650 → 옆에 안방 문(뒷벽 라인, 폭 1050 가정), 앞은 열린 공간</li>
+      <li>왼쪽: 기둥 85 → 팬트리 965(양문, 깊이 750 면 맞춤) → 기둥 600, 합치면 1650 → 옆에 안방 문(뒷벽 라인, 폭 1050 가정), 앞은 열린 공간</li>
       <li>오른쪽 벽: 길이 약 1700 → 45도 벽 640 → 90도 꺾인 벽 2480 → 세탁실 문 720(뒤로 세탁실 1750 × 1300, 세탁기+건조기 직렬, 2480 벽과 맞닿는 옆벽에 문 하나 더) → 45도 안쪽으로 꺾임 → 160 뒤 냉장고장(벽 안으로 넣어 앞면이 벽과 일치, 내부 1741 × 700, 비스포크 4도어 912 + 김치플러스 4도어 795, 위는 수납장, 왼쪽은 안방문 라인까지 키큰장, 거기서부터 복도). 창문 800 × 400(가로로 긴 창), 바닥에서 1250 위</li>
     </ul>
   </details>
@@ -199,7 +202,7 @@ function woodTex(){
     g.stroke(); bg.stroke();
   }
   const t=new THREE.CanvasTexture(cv), b=new THREE.CanvasTexture(bm);
-  t.anisotropy=b.anisotropy=8; t.encoding=THREE.sRGBEncoding;
+  [t,b].forEach(x=>{x.wrapS=x.wrapT=THREE.RepeatWrapping; x.anisotropy=8;}); t.encoding=THREE.sRGBEncoding;
   return {map:t,bumpMap:b};
 }
 // 상판: 엔지니어드 스톤 / 세라믹 미세 마블 텍스처
@@ -283,6 +286,11 @@ const M={
   cotta:new THREE.MeshStandardMaterial({color:0xf0eee9,roughness:.52,metalness:.08,envMapIntensity:.22}), // 코타 화이트 (무광)
   led:new THREE.MeshBasicMaterial({color:0xfff3c4})
 };
+function woodMat(w,h){
+  const m=M.wood.clone(), t=_wd.map.clone(), b=_wd.bumpMap.clone();
+  t.repeat.set(w/0.45,h/0.8); b.repeat.set(w/0.45,h/0.8); t.needsUpdate=b.needsUpdate=true;
+  m.map=t; m.bumpMap=b; return m;
+}
 function box(w,h,d,mat,x,y,z,parent){ // x,y,z = min corner
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
   m.position.set(x+w/2,y+h/2,z+d/2); m.castShadow=!mat.transparent; m.receiveShadow=true;
@@ -321,11 +329,12 @@ const walls=new THREE.Group(); scene.add(walls);
 box(L+8.7,0.02,7.6,M.floor,-6.2,-0.02,-0.1);
 const frameMat=new THREE.MeshStandardMaterial({color:0xf2efe8,roughness:.5});
 const glass=new THREE.MeshPhysicalMaterial({color:0x9fb3c2,roughness:.05,metalness:.05,transparent:true,opacity:.42,clearcoat:1.0,reflectivity:.9});
-box(L+1.78,2.45,0.1,M.wall,-1.65,0,-0.1,walls);
-// 기둥 (폭 85, 깊이 650)
-box(0.085,2.45,D1,M.upper,-0.085,0,0,walls);
-label('기둥 85',-0.0425,1.9,D1+0.05);
-// 팬트리 (기둥과 면 맞춤, 깊이 650)
+box(L+1.78,2.4,0.1,M.wall,-1.65,0,-0.1,walls);
+// 기둥 (폭 85, 깊이 750)
+const PD=0.75;
+box(0.085,2.4,PD,M.upper,-0.085,0,0,walls);
+label('기둥 85',-0.0425,1.9,PD+0.05);
+// 팬트리 (기둥과 면 맞춤, 깊이 750)
 // 문도어·문선 필름: 영림 216 (PW974, 밝은 크림 우드 패턴 무광 필름)
 function film216Tex(){
   const W=256,H=1024,cv=document.createElement('canvas'),bm=document.createElement('canvas');
@@ -342,25 +351,25 @@ function film216Tex(){
     g.stroke(); bg.stroke();
   }
   const t=new THREE.CanvasTexture(cv), b=new THREE.CanvasTexture(bm);
-  t.anisotropy=b.anisotropy=8; t.encoding=THREE.sRGBEncoding;
+  [t,b].forEach(x=>{x.wrapS=x.wrapT=THREE.RepeatWrapping; x.anisotropy=8;}); t.encoding=THREE.sRGBEncoding;
   return {map:t,bumpMap:b};
 }
 const _f216=film216Tex();
 const doorMat=new THREE.MeshStandardMaterial({map:_f216.map,bumpMap:_f216.bumpMap,bumpScale:0.002,roughness:.56,envMapIntensity:.22});
 const PX0=-1.05, PX1=-0.085, PDW=(PX1-PX0)/2;
-box(PX1-PX0,0.23,D1,M.upper,PX0,2.22,0,walls);
-box(PDW-0.006,2.2,0.03,M.upper,PX0+0.003,0.02,D1-0.03);
-box(PDW-0.006,2.2,0.03,M.upper,PX0+PDW+0.003,0.02,D1-0.03);
-box(0.02,0.4,0.02,M.steel,PX0+PDW-0.04,0.9,D1); box(0.02,0.4,0.02,M.steel,PX0+PDW+0.02,0.9,D1);
-label('팬트리 도어 965',(PX0+PX1)/2,1.6,D1+0.05);
-label('기둥 600 + 팬트리 + 기둥 85 = 1650',-0.825,0.1,D1+0.2,'dim');
+box(PX1-PX0,0.18,PD,M.upper,PX0,2.22,0,walls);
+box(PDW-0.006,2.2,0.03,M.upper,PX0+0.003,0.02,PD-0.03);
+box(PDW-0.006,2.2,0.03,M.upper,PX0+PDW+0.003,0.02,PD-0.03);
+box(0.02,0.4,0.02,M.steel,PX0+PDW-0.04,0.9,PD); box(0.02,0.4,0.02,M.steel,PX0+PDW+0.02,0.9,PD);
+label('팬트리 도어 965',(PX0+PX1)/2,1.6,PD+0.05);
+label('기둥 600 + 팬트리 + 기둥 85 = 1650',-0.825,0.1,PD+0.2,'dim');
 // 팬트리 끝 기둥 600
-box(0.6,2.45,D1,M.upper,PX0-0.6,0,0,walls);
-label('기둥 600',PX0-0.3,1.9,D1+0.05);
+box(0.6,2.4,PD,M.upper,PX0-0.6,0,0,walls);
+label('기둥 600',PX0-0.3,1.9,PD+0.05);
 label('열린 공간',PX0-1.3,0.1,1.2,'dim');
 // 기둥 600 옆 안방 문 (기둥 앞면에서 650 뒤, 뒷벽 라인)
 const AX1=PX0-0.6, AW=1.05, AX0=AX1-AW;
-box(AW,2.45-2.1,0.1,M.wall,AX0,2.1,-0.1,walls);
+box(AW,2.4-2.1,0.1,M.wall,AX0,2.1,-0.1,walls);
 box(0.04,2.1,0.12,doorMat,AX0,0,-0.11,walls);
 box(0.04,2.1,0.12,doorMat,AX1-0.04,0,-0.11,walls);
 box(AW,0.04,0.12,doorMat,AX0,2.06,-0.11,walls);
@@ -370,53 +379,55 @@ label('안방 문',(AX0+AX1)/2,1.6,0.05);
 // 안방 문 끝 → 3310 벽 → 90° 꺾어 5000 대형창 벽 → 90° 꺾어 3160 벽 → 270° 복도 벽
 const livingWalls=new THREE.Group(); walls.add(livingWalls);
 const WX0=AX0-3.31;
-box(3.31,2.45,0.1,M.wall,WX0,0,-0.1,livingWalls);
-box(0.1,2.45,0.3,M.wall,WX0-0.1,0,-0.1,livingWalls);
-box(0.1,2.45,0.3,M.wall,WX0-0.1,0,4.8,livingWalls);
+box(3.31,2.4,0.1,M.wall,WX0,0,-0.1,livingWalls);
+box(0.1,2.4,0.3,M.wall,WX0-0.1,0,-0.1,livingWalls);
+box(0.1,2.4,0.3,M.wall,WX0-0.1,0,4.8,livingWalls);
 box(0.1,0.3,4.6,M.wall,WX0-0.1,0,0.2,livingWalls);
-box(0.1,0.2,4.6,M.wall,WX0-0.1,2.25,0.2,livingWalls);
+box(0.1,0.15,4.6,M.wall,WX0-0.1,2.25,0.2,livingWalls);
 box(0.06,0.04,4.6,frameMat,WX0-0.08,0.3,0.2,livingWalls);
 box(0.06,0.04,4.6,frameMat,WX0-0.08,2.21,0.2,livingWalls);
 for(let i=0;i<=4;i++) box(0.06,1.95,0.04,frameMat,WX0-0.08,0.3,0.2+i*4.6/4-(i===4?0.04:i===0?0:0.02),livingWalls);
 box(0.012,1.87,4.52,glass,WX0-0.056,0.34,0.24,livingWalls);
-box(3.16,2.45,0.1,M.wall,WX0,0,5.0,livingWalls);
-box(0.1,2.45,2.4,M.wall,WX0+3.16-0.1,0,5.1,livingWalls);
+box(3.16,2.4,0.1,M.wall,WX0,0,5.0,livingWalls);
+box(0.1,2.4,2.4,M.wall,WX0+3.16-0.1,0,5.1,livingWalls);
 const livingLabels=[
   label('3310',(AX0+WX0)/2,1.9,0.05,'dim'),
   label('5000 (대형창)',WX0+0.15,2.0,2.5,'dim'),
   label('3160',WX0+1.58,1.9,4.95,'dim'),
   label('복도 (폭 1200)',WX0+3.16+0.6,0.2,6.2,'dim')
 ];
-// 식탁 1800 × 850, 모서리 크게 둥글게 (R 350)
+// 식탁 1800 × 850, 양 끝 반타원(캡슐형 R 425)
 {
-  const TW=0.85, TL=1.8, R=0.35, cx=-0.85, cz=0.7+0.65+TL/2;
-  const sh=new THREE.Shape(), x0=-TW/2, y0=-TL/2;
-  sh.moveTo(x0+R,y0); sh.lineTo(x0+TW-R,y0); sh.quadraticCurveTo(x0+TW,y0,x0+TW,y0+R);
-  sh.lineTo(x0+TW,y0+TL-R); sh.quadraticCurveTo(x0+TW,y0+TL,x0+TW-R,y0+TL);
-  sh.lineTo(x0+R,y0+TL); sh.quadraticCurveTo(x0,y0+TL,x0,y0+TL-R);
-  sh.lineTo(x0,y0+R); sh.quadraticCurveTo(x0,y0,x0+R,y0);
-  const top=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:0.03,bevelEnabled:false,curveSegments:24}),M.wood);
+  const TW=0.85, TL=1.8, R=TW/2, cx=-0.85, cz=0.7+0.65+TL/2;
+  const sh=new THREE.Shape();
+  sh.moveTo(-R,-TL/2+R);
+  sh.absarc(0,-TL/2+R,R,Math.PI,0,false);
+  sh.lineTo(R,TL/2-R);
+  sh.absarc(0,TL/2-R,R,0,Math.PI,false);
+  sh.lineTo(-R,-TL/2+R);
+  const top=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:0.03,bevelEnabled:true,bevelThickness:0.003,bevelSize:0.003,bevelSegments:3,curveSegments:32}),M.wood);
   top.rotation.x=-Math.PI/2; top.position.set(cx,0.72,cz); top.castShadow=top.receiveShadow=true; scene.add(top);
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{
     const lg=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.72,16),M.kick);
-    lg.position.set(cx+a*0.28,0.36,cz+b*0.6); lg.castShadow=true; scene.add(lg);
+    lg.position.set(cx+a*0.24,0.36,cz+b*0.52); lg.castShadow=true; scene.add(lg);
   });
   label('식탁 1800 × 850',cx,0.85,cz);
 }
 // 오른쪽 벽 + 창문
-box(0.1,2.45,1.8,tileMat(1.8,2.45),L+0.03,0,-0.1,walls);
+const winTileMat=tileMat(1.8,2.4);
+box(0.1,2.4,1.8,winTileMat,L+0.03,0,-0.1,walls);
 // 끝나는 면 45도 벽
 const S=Math.SQRT1_2, DL=0.64;
-const diag=new THREE.Mesh(new THREE.BoxGeometry(0.1,2.45,DL),M.wall);
-diag.position.set(L+0.03+DL/2*S+0.05*S,1.225,1.7+DL/2*S-0.05*S);
+const diag=new THREE.Mesh(new THREE.BoxGeometry(0.1,2.4,DL),M.wall);
+diag.position.set(L+0.03+DL/2*S+0.05*S,1.2,1.7+DL/2*S-0.05*S);
 diag.rotation.y=Math.PI/4; diag.castShadow=diag.receiveShadow=true; walls.add(diag);
 label('45° 벽 640',L+0.03+DL/2*S,1.9,1.7+DL/2*S);
 // 45도 벽에서 반대쪽으로 90도 꺾인 벽 2480 + 문
 const EX=L+0.03+DL*S, EZ=1.7+DL*S;
 const seg=new THREE.Group(); seg.position.set(EX,0,EZ); seg.rotation.y=-3*Math.PI/4; walls.add(seg);
-box(2.48,2.45,0.1,M.upper,0,0,-0.1,seg);
+box(2.48,2.4,0.1,M.upper,0,0,-0.1,seg);
 const DW=0.72, DX=2.48;
-box(DW,2.45-2.1,0.1,M.upper,DX,2.1,-0.1,seg);
+box(DW,2.4-2.1,0.1,M.upper,DX,2.1,-0.1,seg);
 box(0.04,2.1,0.12,doorMat,DX,0,-0.11,seg);
 box(0.04,2.1,0.12,doorMat,DX+DW-0.04,0,-0.11,seg);
 box(DW,0.04,0.12,doorMat,DX,2.06,-0.11,seg);
@@ -426,19 +437,19 @@ box(0.12,0.02,0.04,M.steel,DX+DW-0.22,1.0,-0.03,seg);
 const LW=1.75, LD=1.3, LX0=DX+DW-LW;
 const lfloor=new THREE.MeshStandardMaterial({color:0xbdb8b0,roughness:.7});
 box(LW,0.004,LD,lfloor,LX0,0.001,-0.1-LD,seg);
-box(LW+0.2,2.45,0.1,M.wall,LX0-0.1,0,-0.2-LD,seg);
+box(LW+0.2,2.4,0.1,M.wall,LX0-0.1,0,-0.2-LD,seg);
 // 2480 벽과 맞닿는 세탁실 옆벽 + 문 720 (가정)
 const SDW=0.72, SD1=-0.1, SD0=SD1-SDW;
-box(0.1,2.45,SD0-(-0.1-LD),M.wall,LX0-0.1,0,-0.1-LD,seg);
+box(0.1,2.4,SD0-(-0.1-LD),M.wall,LX0-0.1,0,-0.1-LD,seg);
 // (옆벽이 2480 벽 두께 안으로 들어가지 않도록 끝부분 제거)
-box(0.1,2.45-2.1,SDW,M.wall,LX0-0.1,2.1,SD0,seg);
+box(0.1,2.4-2.1,SDW,M.wall,LX0-0.1,2.1,SD0,seg);
 box(0.12,2.1,0.04,doorMat,LX0-0.11,0,SD0,seg);
 box(0.12,2.1,0.04,doorMat,LX0-0.11,0,SD1-0.04,seg);
 box(0.12,0.04,SDW,doorMat,LX0-0.11,2.06,SD0,seg);
 box(0.04,2.06,SDW-0.08,doorMat,LX0-0.07,0,SD0+0.04,seg);
 box(0.04,0.02,0.12,M.steel,LX0-0.03,1.0,SD0+0.08,seg);
-box(0.1,2.45,LD,M.wall,LX0+LW,0,-0.1-LD,seg);
-box(0.1,2.45,0.1,M.upper,LX0+LW,0,-0.1,seg);
+box(0.1,2.4,LD,M.wall,LX0+LW,0,-0.1-LD,seg);
+box(0.1,2.4,0.1,M.upper,LX0+LW,0,-0.1,seg);
 const wm=new THREE.MeshStandardMaterial({color:0xeeeeec,roughness:.4});
 // 세탁기 위에 건조기 (직렬) – 세탁실 문과 반대쪽 모서리
 const wx=LX0+0.01, wz=-0.1-LD;
@@ -453,13 +464,17 @@ const lp2=(d)=>new THREE.Vector3(EX-d*S,0,EZ+d*S);
 let q=lp2(1.24); label('2480',q.x,1.9,q.z);
 q=lp2(DX+DW/2); label('세탁실 문 720',q.x,1.6,q.z);
 // 640 45° 벽 코너부터 2480 벽을 따라 주방수납장 2개 (각 1000 × 550 × 850, 스텐 상판)
+const sideCabParts=[];
 {
   const sideCabs=new THREE.Group(); sideCabs.position.set(EX,0,EZ); sideCabs.rotation.y=-3*Math.PI/4; scene.add(sideCabs);
   const SW=1.0, SD=0.55, SH=0.85, STOP=0.03;
   for(let i=0;i<2;i++){
     const x0=i*SW;
-    box(SW-0.004,SH-STOP,SD-0.02,M.carcass,x0+0.002,0,0,sideCabs);
+    const body=box(SW-0.004,SH-STOP,SD-0.02,M.carcass,x0+0.002,0,0,sideCabs);
+    sideCabParts.push({m:body,d:M.carcass});
+    const prevLen=sideCabs.children.length;
     fronts('z+',SD-0.02,x0,x0+SW,0.004,SH-STOP,[1,1],M.upper,sideCabs);
+    for(let k=prevLen;k<sideCabs.children.length;k++) sideCabParts.push({m:sideCabs.children[k],d:M.upper});
     box(SW-0.002,STOP,SD,M.steel,x0+0.001,SH-STOP,0,sideCabs);
     const p=lc(x0+SW/2,SD/2); label('주방수납장',p[0],SH+0.12,p[1]);
   }
@@ -470,17 +485,17 @@ const FW=1.741, FD=0.7, SIDE=0.02, GAP=0.16;
 const FX1=P.x-GAP, FX0=FX1-FW-2*SIDE, FZ0=P.z;
 // 벽 안으로 넣은 냉장고장 자리 (앞면이 벽면과 일치), 안방문 라인까지 이어짐
 const TX0=PX0-0.6;
-box(FX1-TX0,2.45,0.1,M.wall,TX0,0,P.z+FD,walls);
-box(0.1,2.45,7.5-(P.z+FD+0.1),M.wall,TX0,0,P.z+FD+0.1,walls);
-box(GAP,2.45,FD+0.1,M.upper,FX1,0,P.z,walls);
+box(FX1-TX0,2.4,0.1,M.wall,TX0,0,P.z+FD,walls);
+box(0.1,2.4,7.5-(P.z+FD+0.1),M.wall,TX0,0,P.z+FD+0.1,walls);
+box(GAP,2.4,FD+0.1,M.upper,FX1,0,P.z,walls);
 label('160',P.x-GAP/2,2.0,P.z-0.05,'dim');
 const fcab=M.upper;
 const panel=M.cotta; // 삼성 비스포크 코타 화이트 (무광)
-box(SIDE,2.45,FD,fcab,FX0,0,FZ0); box(SIDE,2.45,FD,fcab,FX1-SIDE,0,FZ0);
-box(FW,2.45-1.9,FD-0.02,fcab,FX0+SIDE,1.9,FZ0+0.02);
+box(SIDE,2.4,FD,fcab,FX0,0,FZ0); box(SIDE,2.4,FD,fcab,FX1-SIDE,0,FZ0);
+box(FW,2.4-1.9,FD-0.02,fcab,FX0+SIDE,1.9,FZ0+0.02);
 function pf(x0,x1,y0,y1,mat){box(x1-x0-0.006,y1-y0-0.006,0.02,mat,x0+0.003,y0+0.003,FZ0);}
 // 상부 수납 플랫 도어 4짝
-for(let i=0;i<4;i++){const a=FX0+SIDE+FW*i/4; pf(a,a+FW/4,1.9,2.45,fcab);}
+for(let i=0;i<4;i++){const a=FX0+SIDE+FW*i/4; pf(a,a+FW/4,1.9,2.4,fcab);}
 // 냉장고 왼쪽 키큰장 (안방문 라인까지, 중간 오른쪽면 오픈장)
 const TW=FX0-(TX0+SIDE), OY0=0.85, OY1=1.9, BACK=0.02;
 // 하부 수납장 (0 ~ 850)
@@ -495,9 +510,9 @@ box(TW+SIDE,0.02,FD-BACK,M.wood,TX0,OY1-0.02,FZ0);
 box(0.015,OY1-OY0-0.04,FD-BACK,M.wood,FX0-0.015,OY0+0.02,FZ0);
 box(TW+SIDE-0.04,0.006,0.015,M.led,TX0+0.02,OY1-0.026,FZ0+0.06);
 // 상부 수납장 (1900 ~ 2450)
-box(SIDE,2.45-OY1,FD,fcab,TX0,OY1,FZ0);
-box(TW,2.45-OY1,FD-0.02,fcab,TX0+SIDE,OY1,FZ0+0.02);
-for(let i=0;i<2;i++){const a=TX0+SIDE+TW*i/2; pf(a,a+TW/2,OY1,2.45,fcab);}
+box(SIDE,2.4-OY1,FD,fcab,TX0,OY1,FZ0);
+box(TW,2.4-OY1,FD-0.02,fcab,TX0+SIDE,OY1,FZ0+0.02);
+for(let i=0;i<2;i++){const a=TX0+SIDE+TW*i/2; pf(a,a+TW/2,OY1,2.4,fcab);}
 label('키큰장 ('+Math.round(TW*1000)+', 중간 오픈)',TX0+SIDE+TW/2,1.35,FZ0-0.05);
 label('복도 시작',TX0-0.6,0.1,FZ0-0.6,'dim');
 // 김치플러스 키친핏 4도어 795 (왼쪽)
@@ -516,7 +531,7 @@ label('비스포크 냉장고 키친핏 4도어 (912)',(rx0+rx1)/2,1.4,FZ0-0.05)
 label('냉장고장 내부 1741 × 깊이 700',(FX0+FX1)/2,2.2,FZ0-0.05,'dim');
 
 label('창문 벽 약 1700',L-0.1,0.25,0.85,'dim');
-const WZ0=0.6,WZ1=1.4,WY0=1.25,WY1=1.65;
+const WZ0=0.85,WZ1=1.5,WY0=1.35,WY1=1.8;
 box(0.05,WY1-WY0,WZ1-WZ0,frameMat,L-0.02,WY0,WZ0,walls);
 box(0.01,WY1-WY0-0.16,(WZ1-WZ0)/2-0.12,glass,L-0.03,WY0+0.08,WZ0+0.08,walls);
 box(0.01,WY1-WY0-0.16,(WZ1-WZ0)/2-0.12,glass,L-0.03,WY0+0.08,(WZ0+WZ1)/2+0.04,walls);
@@ -525,7 +540,7 @@ label('창문',L-0.1,WY1+0.1,(WZ0+WZ1)/2);
 
 // ---- back run + ㄱ자 leg (싱크볼 타공 포함)
 const sx0=C+0.45-0.4, sx1=sx0+0.8, sz0=0.1, sz1=0.56, SB=0.20;
-box(L,KICK,D1-0.06,M.wood,0,0,0);
+box(L,KICK,D1-0.06,woodMat(L,KICK),0,0,0);
 box(sx0,H-TOP-KICK,D1-0.02,M.carcass,0,KICK,0);
 box(L-sx1,H-TOP-KICK,D1-0.02,M.carcass,sx1,KICK,0);
 box(sx1-sx0,H-TOP-KICK-SB,D1-0.02,M.carcass,sx0,KICK,0);
@@ -534,8 +549,8 @@ box(L-sx1,TOP,D1,M.top,sx1,H-TOP,0);
 box(sx1-sx0,TOP,sz0,M.top,sx0,H-TOP,0);
 box(sx1-sx0,TOP,D1-sz1,M.top,sx0,H-TOP,sz1);
 // 상부장과 하부장 사이 벽 타일
-box(L+0.03,1.5-H,0.006,tileMat(L+0.03,1.5-H),0,H,0);
-box(C-0.06,KICK,LEGZ1-D1,M.wood,0,0,D1);
+box(L+0.03,0.65,0.006,tileMat(L+0.03,0.65),0,H,0);
+box(C-0.06,KICK,LEGZ1-D1,woodMat(LEGZ1-D1,KICK),0,0,D1);
 box(C-0.02,H-TOP-KICK,LEGZ1-D1,M.carcass,0,KICK,D1);
 box(C+0.02,TOP,LEGZ1-D1+0.01,M.top,-0.02,H-TOP,D1);
 box(C+0.02,H-TOP,0.03,M.wood,-0.02,0,LEGZ1);   // 끝 마감 패널 (조슈아라이트)
@@ -599,17 +614,42 @@ label('높이 900',L-0.2,H/2,D1+0.1,'dim');
 label('싱크대 폭 3050',L/2,0.05,D1+0.15,'dim');
 label('튀어나온 장 3150',C+0.15,0.05,LEGZ1-0.2,'dim');
 
-// ---- upper cabinets (blue) – 모두 플랫 도어
+// ---- upper cabinets (포그그레이) – 세로 플랫 / 2단 플랩 토글
 const upper=new THREE.Group(); scene.add(upper);
-const UY0=1.5, UY1=2.3, UD=0.35;
-const hoodW=0.7, hx0=cookX-hoodW/2, hx1=cookX+hoodW/2;
+const upperVert=new THREE.Group(), upperFlap=new THREE.Group();
+upperFlap.visible=false; upper.add(upperVert,upperFlap);
+const UY0=1.55, UY1=2.4, UYS=UY0+0.37, UD=0.35, UD_DEEP=0.65;
+const hoodW=0.9, hx0=cookX-hoodW/2, hx1=cookX+hoodW/2;
 const ups=[[0,hx0/2,[1,1]],[hx0/2,hx0,[1,1]],[hx0,hx1,[1,1]],[hx1,L,[1]]];
-ups.forEach(([a,b,sp])=>{
-  box(b-a,UY1-UY0,UD-0.02,M.carcass,a,UY0,0,upper);
-  fronts('z+',UD-0.02,a,b,UY0,UY1,sp,M.upper,upper);
+ups.forEach(([a,b,sp],idx)=>{
+  const yBot=idx===2?UY0+0.05:UY0;
+  // 기본 세로 플랫 도어 (깊이 350)
+  box(b-a,UY1-yBot,UD-0.02,M.carcass,a,yBot,0,upperVert);
+  fronts('z+',UD-0.02,a,b,yBot,UY1,sp,M.upper,upperVert);
+  // 2단 플랩장 (상부장 2개 하단 370·깊이 350 조슈아라이트 / 상단·후드장 깊이 650 포그그레이)
+  if(idx<2){
+    box(b-a,UYS-UY0,UD-0.02,M.carcass,a,UY0,0,upperFlap);
+    fronts('z+',UD-0.02,a,b,UY0,UYS,[1],M.wood,upperFlap);
+    box(b-a,UY1-UYS,UD_DEEP-0.02,M.carcass,a,UYS,0,upperFlap);
+    fronts('z+',UD_DEEP-0.02,a,b,UYS,UY1,[1],M.upper,upperFlap);
+  }else{
+    box(b-a,UY1-yBot,UD_DEEP-0.02,M.carcass,a,yBot,0,upperFlap);
+    fronts('z+',UD_DEEP-0.02,a,b,yBot,UY1,sp,M.upper,upperFlap);
+  }
 });
-// 빌트인 후드 하부 (플랫)
-box(hoodW-0.02,0.015,UD-0.04,M.steel,hx0+0.01,UY0-0.015,0.01,upper);
+// 빌트인 후드 (900mm, 하단 약 5cm 스텐 밴드 — UY0 밑면 맞춤)
+const filterMat=new THREE.MeshStandardMaterial({color:0xa8adb2,metalness:.75,roughness:.38});
+function addHood(parent,dep){
+  box(hoodW,0.05,dep,M.steel,hx0,UY0,0,parent);                  // 5cm 스텐 후드 본체
+  const fw=(hoodW-0.14)/2, fd=dep-0.14;
+  box(fw,0.002,fd,filterMat,hx0+0.04,UY0-0.001,0.05,parent);       // 좌측 알루미늄 필터망
+  box(fw,0.002,fd,filterMat,hx0+0.10+fw,UY0-0.001,0.05,parent);    // 우측 알루미늄 필터망
+  box(hoodW-0.14,0.002,0.018,M.led,hx0+0.07,UY0-0.001,0.02,parent);// 후드 작업등
+  box(0.18,0.002,0.022,M.black,cookX-0.09,UY0-0.001,dep-0.04,parent); // 조작부
+  const hl=new THREE.PointLight(0xfff4e0,0.9,1.8,2); hl.position.set(cookX,UY0-0.06,dep/2); parent.add(hl);
+}
+addHood(upperVert,UD);
+addHood(upperFlap,UD_DEEP);
 // LED (초록)
 [[0.1,hx0/2-0.1],[hx0/2+0.1,hx0-0.1]].forEach(([a,b])=>{
   box(b-a,0.01,0.02,M.led,a,UY0-0.01,UD-0.08,upper);
@@ -645,8 +685,11 @@ document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',(
 function toggle(id,fn){const b=document.getElementById(id);b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);fn(on);});}
 toggle('tLabels',on=>labels.forEach(l=>l.visible=on&&(upper.visible||!upperLabels.includes(l))&&(livingWalls.visible||!livingLabels.includes(l))));
 toggle('tUpper',on=>{upper.visible=on;upperLabels.forEach(l=>l.visible=on&&document.getElementById('tLabels').getAttribute('aria-pressed')==='true');});
+toggle('tFlap',on=>{upperVert.visible=!on;upperFlap.visible=on;});
 toggle('tWalls',on=>walls.visible=on);
 toggle('tLiving',on=>{livingWalls.visible=on;livingLabels.forEach(l=>l.visible=on&&document.getElementById('tLabels').getAttribute('aria-pressed')==='true');});
+toggle('tSideWood',on=>sideCabParts.forEach(({m,d})=>m.material=on?M.wood:d));
+toggle('tTileDir',on=>{[winTileMat.map,winTileMat.bumpMap].forEach(t=>{t.rotation=on?Math.PI/2:0;t.repeat.set(on?2.4/0.6:1.8/0.6,on?1.8/1.2:2.4/1.2);});});
 {
   const pnl=document.getElementById('panel'), tp=document.getElementById('tPanel');
   const setPanel=open=>{ pnl.classList.toggle('collapsed',!open); tp.setAttribute('aria-expanded',open); tp.textContent=open?'접기':'펼치기'; };
