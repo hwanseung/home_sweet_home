@@ -80,6 +80,9 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
     <button id="tIslandOutlet" aria-pressed="true">바흐만 콘센트</button>
     <button id="tTallDir" aria-pressed="false">키큰장 복도방향</button>
     <button id="tStudyLayout" aria-pressed="false">서재 2안 배치</button>
+    <button id="tSinkOpen" aria-pressed="false">싱크 하부장 열기</button>
+    <button id="tIslandOpen" aria-pressed="false">아일랜드 열기</button>
+    <button id="tSideOpen" aria-pressed="false">쪽장 열기</button>
     <button id="tCeil" aria-pressed="false">천장</button>
   </div>
   <details>
@@ -940,12 +943,12 @@ label('비스포크 냉장고 4도어 (912)',(rx0+rx1)/2,1.4,FZ0-0.05);
 label('냉장고장 내부 1741 × 깊이 800 (냉장고 1717 × 1873)',(FX0+FX1)/2,2.2,FZ0-0.05,'dim');
 
 label('창문 벽 약 1700',L-0.1,0.25,0.85,'dim');
-const WZ0=0.78,WZ1=1.58,WY0=1.35,WY1=1.8;
+const WZ1=1.70-0.16, WZ0=WZ1-0.80, WY0=1.20, WY1=WY0+0.60;
 box(0.05,WY1-WY0,WZ1-WZ0,frameMat,L-0.02,WY0,WZ0,walls);
 box(0.01,WY1-WY0-0.16,(WZ1-WZ0)/2-0.12,glass,L-0.03,WY0+0.08,WZ0+0.08,walls);
 box(0.01,WY1-WY0-0.16,(WZ1-WZ0)/2-0.12,glass,L-0.03,WY0+0.08,(WZ0+WZ1)/2+0.04,walls);
 box(0.012,WY1-WY0-0.08,0.03,frameMat,L-0.035,WY0+0.04,(WZ0+WZ1)/2-0.015,walls);
-label('창문 800',L-0.1,WY1+0.1,(WZ0+WZ1)/2);
+label('창문 800×600',L-0.1,WY1+0.1,(WZ0+WZ1)/2);
 
 // ---- back run + ㄱ자 leg (싱크볼 타공 포함)
 const sx0=C+0.45-0.4, sx1=sx0+0.8, sz0=0.1, sz1=0.56, SB=0.20;
@@ -992,21 +995,55 @@ let bachmannLbl, endOutletLbl;
   endOutletLbl.visible=false;
 }
 // 아일랜드 뒷면 (쪽장 여닫이): 걸레받이 없이 바닥까지 여닫이 도어 (조슈아라이트) + 상판 아래 목찬넬(32mm)
-const CH=0.032;
+const CH=0.032, sideOpenables=[];
 box(0.02,KICK,LEGZ1-PD,M.carcass,IX0,0,PD);
-fronts('x-',IX0,PD,LEGZ1,0.004,H-TOP-CH,[1,1,1,1],M.wood);
+{
+  const sw=(LEGZ1-PD)/4, g=0.003, t=0.019, dh=H-TOP-CH-0.004-2*g;
+  for(let i=0;i<4;i++){
+    const isLeft=i%2===0, z0=PD+i*sw;
+    const gS=new THREE.Group(); gS.position.set(IX0,0.004+g,isLeft?z0+g:z0+sw-g); scene.add(gS);
+    box(t,dh,sw-2*g,M.wood,-t,0,isLeft?0:-(sw-2*g),gS);
+    sideOpenables.push({type:'rotY',g:gS,open:isLeft?-1.45:1.45});
+  }
+}
 box(0.005,CH,LEGZ1-PD,woodMat(LEGZ1-PD,CH),IX0-0.004,H-TOP-CH,PD);
 label('쪽장 여닫이',IX0-0.15,H*0.5,(PD+LEGZ1)/2);
 box(0.035,H-TOP,D1,woodMat(0.65,H-TOP),L-0.005,0,0);   // 창문 벽면 맞붙는 끝 마감 패널 (조슈아라이트)
 box(0.03,TOP,D1,M.top,L,H-TOP,0);
 
+const sinkOpenables=[], islandOpenables=[];
 let x=C, sinkX=0, cookX=0;
 runParts.forEach(([name,w,kind])=>{
-  const y0=KICK,y1=H-TOP-CH,z=D1-0.02;
-  if(kind==='d2') fronts('z+',z,x,x+w,y0,y1,[1,1],M.wood);
-  if(kind==='d1') fronts('z+',z,x,x+w,y0,y1,[1],M.wood);
-  if(kind==='dw'){fronts('z+',z,x,x+w,y0,0.815,[1],M.cotta);fronts('z+',z,x,x+w,0.815,y1,[1],M.wood);}
-  if(kind==='dr') hDrawers('z+',z,x,x+w,y0,y1,2,M.wood);
+  const y0=KICK,y1=H-TOP-CH,z=D1-0.02, g=0.003, t=0.019;
+  if(kind==='d2'){
+    const dw=w/2-2*g, dh=y1-y0-2*g;
+    const gL=new THREE.Group(); gL.position.set(x+g,y0+g,D1); scene.add(gL);
+    box(dw,dh,t,M.wood,0,0,-t,gL); sinkOpenables.push({type:'rotY',g:gL,open:-1.45});
+    const gR=new THREE.Group(); gR.position.set(x+w-g,y0+g,D1); scene.add(gR);
+    box(dw,dh,t,M.wood,-dw,0,-t,gR); sinkOpenables.push({type:'rotY',g:gR,open:1.45});
+  }
+  if(kind==='d1'){
+    const gS=new THREE.Group(); scene.add(gS);
+    fronts('z+',z,x,x+w,y0,y1,[1],M.wood,gS);
+    box(w-0.06,0.03,0.46,M.carcass,x+0.03,y0+0.04,D1-0.48,gS);
+    box(w-0.06,0.03,0.46,M.carcass,x+0.03,y0+0.42,D1-0.48,gS);
+    sinkOpenables.push({type:'slideZ',g:gS,open:0.45});
+  }
+  if(kind==='dw'){
+    const gDW=new THREE.Group(); gDW.position.set(x+g,y0+g,D1); scene.add(gDW);
+    box(w-2*g,0.815-y0-2*g,t,M.cotta,0,0,-t,gDW);
+    sinkOpenables.push({type:'rotX',g:gDW,open:1.45});
+    fronts('z+',z,x,x+w,0.815,y1,[1],M.wood);
+  }
+  if(kind==='dr'){
+    const h=(y1-y0)/2;
+    for(let i=0;i<2;i++){
+      const gD=new THREE.Group(); scene.add(gD);
+      fronts('z+',z,x,x+w,y0+i*h,y0+(i+1)*h,[1],M.wood,gD);
+      box(w-0.06,h-0.08,0.46,M.carcass,x+0.03,y0+i*h+0.02,D1-0.48,gD);
+      sinkOpenables.push({type:'slideZ',g:gD,open:0.45});
+    }
+  }
   if(kind==='d2') sinkX=x+w/2;
   if(kind==='dr') cookX=x+w/2;
   label(name,x+w/2,H*0.5,D1+0.08);
@@ -1017,18 +1054,34 @@ fronts('z+',D1-0.02,0,C,KICK,H-TOP-CH,[1],M.wood);
 box(L,CH,0.005,woodMat(L,CH),0,H-TOP-CH,D1-0.021);
 label('코너 650',C/2,H*0.5,D1+0.08);
 // leg fronts facing +x (주방 안쪽)
-function frontsX(plane,a0,a1,y0,y1,splits,mat){
+function frontsX(plane,a0,a1,y0,y1,splits,mat,parent){
   const g=0.003,t=0.019; let edges=[a0],acc=a0; const sum=splits.reduce((s,v)=>s+v,0);
   splits.forEach(s=>{acc+=(a1-a0)*s/sum;edges.push(acc);});
-  for(let i=0;i<edges.length-1;i++){const s=edges[i]+g,e=edges[i+1]-g; box(t,y1-y0-2*g,e-s,mat,plane,y0+g,s);}
+  for(let i=0;i<edges.length-1;i++){const s=edges[i]+g,e=edges[i+1]-g; box(t,y1-y0-2*g,e-s,mat,plane,y0+g,s,parent);}
 }
 const lp=[0.6,0.7,0.7,0.5], dh2=(H-TOP-CH-KICK)/2; let z=D1;
-frontsX(C-0.02,z,z+lp[0],KICK,H-TOP-CH,[1],M.wood); label('코너 1도어 600',C+0.1,H*0.5,z+lp[0]/2); z+=lp[0];
-for(let i=0;i<2;i++) frontsX(C-0.02,z,z+lp[1],KICK+i*dh2,KICK+(i+1)*dh2,[1],M.wood);
-label('2단 서랍 700',C+0.1,H*0.5,z+lp[1]/2); z+=lp[1];
-for(let i=0;i<2;i++) frontsX(C-0.02,z,z+lp[2],KICK+i*dh2,KICK+(i+1)*dh2,[1],M.wood);
-label('2단 서랍 700',C+0.1,H*0.5,z+lp[2]/2); z+=lp[2];
-frontsX(C-0.02,z,z+lp[3],0.13,H-TOP-CH,[1],M.wood); label('로봇청소기 1도어 500',C+0.1,H*0.5,z+lp[3]/2);
+{
+  const gC=new THREE.Group(); gC.position.set(C,KICK+0.003,z+lp[0]-0.003); scene.add(gC);
+  box(0.019,H-TOP-CH-KICK-0.006,lp[0]-0.006,M.wood,-0.019,0,-(lp[0]-0.006),gC);
+  islandOpenables.push({type:'rotY',g:gC,open:-1.45});
+  label('코너 1도어 600',C+0.1,H*0.5,z+lp[0]/2); z+=lp[0];
+}
+[lp[1],lp[2]].forEach((w,idx)=>{
+  for(let i=0;i<2;i++){
+    const gD=new THREE.Group(); scene.add(gD);
+    frontsX(C-0.02,z,z+w,KICK+i*dh2,KICK+(i+1)*dh2,[1],M.wood,gD);
+    box(0.46,dh2-0.08,w-0.06,M.carcass,C-0.48,KICK+i*dh2+0.02,z+0.03,gD);
+    islandOpenables.push({type:'slideX',g:gD,open:0.45});
+  }
+  if(idx===0) label('윗칸 이너서랍 (수저·조리도구)',C+0.1,H-0.12,z+w/2,'dim');
+  label('2단 서랍 700',C+0.1,H*0.5,z+w/2); z+=w;
+});
+{
+  const gR=new THREE.Group(); gR.position.set(C,0.13+0.003,z+lp[3]-0.003); scene.add(gR);
+  box(0.019,H-TOP-CH-0.13-0.006,lp[3]-0.006,M.wood,-0.019,0,-(lp[3]-0.006),gR);
+  islandOpenables.push({type:'rotY',g:gR,open:-1.45});
+  label('로봇청소기 1도어 500',C+0.1,H*0.5,z+lp[3]/2);
+}
 box(0.005,CH,LEGZ1-D1,woodMat(LEGZ1-D1,CH),C-0.021,H-TOP-CH,D1);
 
 // sink (타공된 사각 스텐 싱크볼 + 배수구 + 수전) & cooktop
@@ -1136,6 +1189,10 @@ toggle('tSideWood',on=>sideCabParts.forEach(({m,d})=>m.material=on?sideWoodMat:d
 toggle('tTileDir',on=>{[winTileMat.map,winTileMat.bumpMap].forEach(t=>{t.rotation=on?Math.PI/2:0;t.repeat.set(on?2.4/0.6:1.8/0.6,on?1.8/1.2:2.4/1.2);t.offset.set(0,on?0.5:0);});});
 toggle('tFurniture',on=>{const lb=document.getElementById('tLabels').getAttribute('aria-pressed')==='true';furniture.visible=on;furnitureLabels.forEach(l=>l.visible=on&&lb);study1Labels.forEach(l=>l.visible=on&&studyOpt1Grp.visible&&lb);study2Labels.forEach(l=>l.visible=on&&studyOpt2Grp.visible&&lb);});
 toggle('tStudyLayout',on=>{const lb=document.getElementById('tLabels').getAttribute('aria-pressed')==='true'&&furniture.visible;studyOpt1Grp.visible=!on;studyOpt2Grp.visible=on;study1Labels.forEach(l=>l.visible=!on&&lb);study2Labels.forEach(l=>l.visible=on&&lb);});
+function applyOpen(list,on){list.forEach(({type,g,open})=>{if(type==='rotY')g.rotation.y=on?open:0;if(type==='rotX')g.rotation.x=on?open:0;if(type==='slideZ')g.position.z=on?open:0;if(type==='slideX')g.position.x=on?open:0;});}
+toggle('tSinkOpen',on=>applyOpen(sinkOpenables,on));
+toggle('tIslandOpen',on=>applyOpen(islandOpenables,on));
+toggle('tSideOpen',on=>applyOpen(sideOpenables,on));
 toggle('tIslandOutlet',on=>{const lb=document.getElementById('tLabels').getAttribute('aria-pressed')==='true';bachmannGrp.visible=on;endOutletGrp.visible=!on;bachmannLbl.visible=on&&lb;endOutletLbl.visible=!on&&lb;});
 toggle('tTallDir',on=>{tallFrontGrp.visible=!on;tallHallGrp.visible=on;tallLbl.element.textContent=on?'키큰장 (800, 복도방향)':'키큰장 ('+Math.round(TW*1000)+', 주방방향)';tallLbl.position.set(on?TX0-0.05:TX0+SIDE+TW/2,1.35,on?FZ0+FD/2:FZ0-0.05);});
 toggle('tCeil',on=>ceil.visible=on);
