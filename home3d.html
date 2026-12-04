@@ -73,6 +73,7 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
     <button id="tUpper" aria-pressed="true">상부장</button>
     <button id="tFlap" aria-pressed="false">2단 플랩장</button>
     <button id="tWalls" aria-pressed="true">벽</button>
+    <button id="tAutoWall" aria-pressed="true">가까운 벽·문 숨김</button>
     <button id="tLiving" aria-pressed="true">거실 벽</button>
     <button id="tSideWood" aria-pressed="true">수납장 우드</button>
     <button id="tTileDir" aria-pressed="false">창문타일 가로</button>
@@ -108,12 +109,13 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
 <div class="hint">드래그 회전 · 휠/핀치 위치 확대 · 더블클릭(탭) 시점 이동 · 방향키/WASD 이동</div>
 <div class="dpad" aria-label="시점 이동 가상키">
   <div class="dpad-grid">
-    <span class="sp"></span><button type="button" data-dir="fwd" aria-label="앞으로">▲</button><span class="sp"></span>
+    <button type="button" data-dir="rotLeft" aria-label="제자리 왼쪽 회전">↺</button><button type="button" data-dir="fwd" aria-label="앞으로">▲</button><button type="button" data-dir="rotRight" aria-label="제자리 오른쪽 회전">↻</button>
     <button type="button" data-dir="left" aria-label="왼쪽">◀</button><span class="sp"></span><button type="button" data-dir="right" aria-label="오른쪽">▶</button>
     <span class="sp"></span><button type="button" data-dir="back" aria-label="뒤로">▼</button><span class="sp"></span>
   </div>
   <div class="dpad-elev">
     <button type="button" data-dir="up" aria-label="위로">↑</button>
+    <button type="button" id="btnEyeLevel" aria-label="눈높이 170cm" title="키 170cm 눈높이" style="font-size:11px;font-weight:600">170</button>
     <button type="button" data-dir="down" aria-label="아래로">↓</button>
   </div>
 </div>
@@ -1191,7 +1193,9 @@ function toggle(id,fn){const b=document.getElementById(id);b.addEventListener('c
 toggle('tLabels',on=>labels.forEach(l=>l.visible=on&&(upper.visible||!upperLabels.includes(l))&&(livingWalls.visible||!livingLabels.includes(l))&&(furniture.visible||!furnitureLabels.includes(l))&&(furniture.visible&&studyOpt1Grp.visible||!study1Labels.includes(l))&&(furniture.visible&&studyOpt2Grp.visible||!study2Labels.includes(l))&&(l!==bachmannLbl||bachmannGrp.visible)&&(l!==endOutletLbl||endOutletGrp.visible)));
 toggle('tUpper',on=>{upper.visible=on;upperLabels.forEach(l=>l.visible=on&&document.getElementById('tLabels').getAttribute('aria-pressed')==='true');});
 toggle('tFlap',on=>{upperVert.visible=!on;upperFlap.visible=on;});
+let autoHideWall=true;
 toggle('tWalls',on=>walls.visible=on);
+toggle('tAutoWall',on=>{autoHideWall=on;if(!on)wallBoxList.forEach(({m})=>m.visible=true);});
 toggle('tLiving',on=>{livingWalls.visible=on;livingLabels.forEach(l=>l.visible=on&&document.getElementById('tLabels').getAttribute('aria-pressed')==='true');});
 toggle('tSideWood',on=>sideCabParts.forEach(({m,d})=>m.material=on?sideWoodMat:d));
 toggle('tTileDir',on=>{[winTileMat.map,winTileMat.bumpMap].forEach(t=>{t.rotation=on?Math.PI/2:0;t.repeat.set(on?2.4/0.6:1.8/0.6,on?1.8/1.2:2.4/1.2);t.offset.set(0,on?0.5:0);});});
@@ -1255,7 +1259,7 @@ renderer.domElement.addEventListener('touchstart',e=>{
 },{passive:true});
 
 // 키보드 방향키(WASD, Q/E) 및 모바일 가상키 이동
-const moveKeys={fwd:false,back:false,left:false,right:false,up:false,down:false};
+const moveKeys={fwd:false,back:false,left:false,right:false,up:false,down:false,rotLeft:false,rotRight:false};
 const keyMap={ArrowUp:'fwd',KeyW:'fwd',ArrowDown:'back',KeyS:'back',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyE:'up',PageUp:'up',KeyQ:'down',PageDown:'down'};
 window.addEventListener('keydown',e=>{
   const d=keyMap[e.code]; if(!d) return;
@@ -1273,8 +1277,29 @@ document.querySelectorAll('.dpad button[data-dir]').forEach(b=>{
   b.addEventListener('pointercancel',off);
   b.addEventListener('pointerleave',off);
 });
+document.getElementById('btnEyeLevel').addEventListener('click',()=>{
+  anim=null;
+  const dx=controls.target.x-camera.position.x, dz=controls.target.z-camera.position.z;
+  camera.position.y=1.60;
+  if(Math.hypot(dx,dz)<0.5){
+    camera.getWorldDirection(_fwd); _fwd.y=0;
+    if(_fwd.lengthSq()>1e-6)_fwd.normalize(); else _fwd.set(0,0,-1);
+    controls.target.set(camera.position.x+_fwd.x*2.0,1.50,camera.position.z+_fwd.z*2.0);
+  } else {
+    controls.target.y=1.50;
+  }
+  controls.update();
+});
 
-const _fwd=new THREE.Vector3(), _rgt=new THREE.Vector3(), _mv=new THREE.Vector3();
+const wallBoxList=[];
+scene.updateMatrixWorld(true);
+walls.traverse(o=>{
+  if(o.isMesh&&(o.material===M.wall||o.material===winTileMat||o.material===M.upper||o.material===doorMat||o.material===frameMat||o.material===glass||o.material===M.kick||o.material===M.black)){
+    const b=new THREE.Box3().setFromObject(o), c=new THREE.Vector3(); b.getCenter(c);
+    wallBoxList.push({m:o,b,c});
+  }
+});
+const _fwd=new THREE.Vector3(), _rgt=new THREE.Vector3(), _mv=new THREE.Vector3(), _ray=new THREE.Ray(), _hit=new THREE.Vector3(), _toWall=new THREE.Vector3(), _rayDir=new THREE.Vector3();
 let lastFrame=performance.now();
 renderer.setAnimationLoop(now=>{
   const dt=Math.min(0.05,(now-lastFrame)/1000); lastFrame=now;
@@ -1292,6 +1317,10 @@ renderer.setAnimationLoop(now=>{
     if(camera.position.y+_mv.y<0.25) _mv.y=Math.max(0,0.25-camera.position.y);
     camera.position.add(_mv); controls.target.add(_mv);
   }
+  if(moveKeys.rotLeft||moveKeys.rotRight){
+    const ang=(moveKeys.rotLeft?1:-1)*1.5*dt;
+    controls.target.sub(camera.position).applyAxisAngle(camera.up,ang).add(camera.position);
+  }
   if(anim)anim(now);
   controls.update();
   const dist=camera.position.distanceTo(controls.target);
@@ -1303,6 +1332,17 @@ renderer.setAnimationLoop(now=>{
     }
   }
   prevDist=camera.position.distanceTo(controls.target);
+  if(autoHideWall&&walls.visible){
+    camera.getWorldDirection(_fwd);
+    _ray.set(camera.position, _rayDir.copy(controls.target).sub(camera.position).normalize());
+    const maxRayDist=Math.min(dist-0.15, 2.2);
+    for(let i=0;i<wallBoxList.length;i++){
+      const {m,b,c}=wallBoxList[i];
+      const near=b.distanceToPoint(camera.position)<0.65 && _toWall.copy(c).sub(camera.position).dot(_fwd)>-0.2 && camera.position.y<2.6;
+      const blocking=maxRayDist>0.1 && _ray.intersectBox(b,_hit)!==null && _hit.distanceTo(camera.position)<maxRayDist;
+      m.visible=!(near||blocking);
+    }
+  }
   renderer.render(scene,camera); labelR.render(scene,camera);
 });
 })();
