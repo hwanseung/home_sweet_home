@@ -77,7 +77,7 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
     <button id="tSideWood" aria-pressed="true">수납장 우드</button>
     <button id="tTileDir" aria-pressed="false">창문타일 가로</button>
     <button id="tFurniture" aria-pressed="true">가구 배치</button>
-    <button id="tIslandOutlet" aria-pressed="true">바흐만 콘센트</button>
+    <button id="tIslandOutlet" aria-pressed="false">바흐만 콘센트</button>
     <button id="tTallDir" aria-pressed="false">키큰장 복도방향</button>
     <button id="tStudyLayout" aria-pressed="false">서재 2안 배치</button>
     <button id="tSinkOpen" aria-pressed="false">싱크 하부장 열기</button>
@@ -445,7 +445,6 @@ box(L+1.78,2.4,0.1,M.wall,-1.65,0,-0.1,walls);
 const PD=0.70;
 box(0.13,2.4,PD,M.upper,-0.13,0,0,walls);
 label('기둥 130',-0.065,1.9,PD+0.05);
-outlet(0,H+0.12,0.35,walls,Math.PI/2); label('콘센트',0.05,H+0.2,0.35,'dim');
 // 팬트리 (기둥과 면 맞춤, 깊이 750)
 // 문도어·문선 필름: 영림 216 (PW974, 밝은 크림 우드 패턴 무광 필름)
 function film216Tex(){
@@ -481,6 +480,7 @@ const pHandleMat=new THREE.MeshStandardMaterial({color:0xc5c0b8,roughness:.45,me
   tip.position.set(hx,hy,PD+0.014); tip.castShadow=true; scene.add(tip);
 });
 label('팬트리 도어 965',(PX0+PX1)/2,1.6,PD+0.05);
+outlet(PX1-0.005,0.45,0.25,walls,-Math.PI/2); label('팬트리 내부 2구 콘센트',PX1-0.12,0.55,0.25,'dim');
 label('기둥 555 + 팬트리 + 기둥 130 = 1650',-0.825,0.1,PD+0.2,'dim');
 // 팬트리 끝 기둥 555
 box(0.555,2.4,PD,M.upper,PX0-0.555,0,0,walls);
@@ -976,7 +976,7 @@ box(C-IX1,H-TOP,0.03,M.wood,IX1,0,LEGZ1);   // 끝 마감 패널 (조슈아라�
 box(C-IX1,TOP,0.03,M.top,IX1,H-TOP,LEGZ1);
 // 아일랜드 끝 콘센트 토글 (상판 매립 2구 바흐만 vs 끝면 1구 콘센트)
 const bachmannGrp=new THREE.Group(), endOutletGrp=new THREE.Group();
-endOutletGrp.visible=false; scene.add(bachmannGrp,endOutletGrp);
+bachmannGrp.visible=false; scene.add(bachmannGrp,endOutletGrp);
 let bachmannLbl, endOutletLbl;
 {
   const bx=(IX1+C)/2, bz=LEGZ1-0.16;
@@ -987,12 +987,14 @@ let bachmannLbl, endOutletLbl;
     sk.position.set(bx+dx,H+0.0025,bz); bachmannGrp.add(sk);
   });
   bachmannLbl=label('바흐만 2구 콘센트',bx,H+0.08,bz,'dim');
-  // 끝면(냉장고 방향) 1구 콘센트
+  bachmannLbl.visible=false;
+  // 끝면(냉장고 방향) 원형 1구 콘센트 (기본값)
   const ey=0.72, ez=LEGZ1+0.03;
-  box(0.07,0.07,0.008,M.top,bx-0.035,ey-0.035,ez,endOutletGrp);
-  box(0.036,0.036,0.004,M.black,bx-0.018,ey-0.018,ez+0.007,endOutletGrp);
-  endOutletLbl=label('끝면 1구 콘센트',bx,ey+0.08,ez+0.05,'dim');
-  endOutletLbl.visible=false;
+  const cyl=(r,d,mat,zOff)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d,28),mat);m.rotation.x=Math.PI/2;m.position.set(bx,ey,ez+zOff);endOutletGrp.add(m);};
+  cyl(0.042,0.008,M.top,0.004);
+  cyl(0.024,0.004,M.black,0.007);
+  [-0.0095,0.0095].forEach(dx=>{const h=new THREE.Mesh(new THREE.CylinderGeometry(0.003,0.003,0.003,12),M.steel);h.rotation.x=Math.PI/2;h.position.set(bx+dx,ey,ez+0.009);endOutletGrp.add(h);});
+  endOutletLbl=label('원형 1구 콘센트',bx,ey+0.08,ez+0.05,'dim');
 }
 // 아일랜드 뒷면 (쪽장 여닫이): 걸레받이 없이 바닥까지 여닫이 도어 (조슈아라이트) + 상판 아래 목찬넬(32mm)
 const CH=0.032, sideOpenables=[];
@@ -1103,7 +1105,13 @@ box(0.03,0.32,0.03,M.steel,sinkX-0.015,H,0.05);
 box(0.03,0.03,0.2,M.steel,sinkX-0.015,H+0.29,0.05);
 label('싱크',sinkX,H+0.15,0.35);
 box(0.6,0.008,0.52,M.black,cookX-0.3,H,0.06);
-label('쿡탑',cookX,H+0.12,0.32);
+label('인덕션',cookX,H+0.12,0.32);
+// 하부장 내부 콘센트 (인덕션 밑 2구 + 싱크대 밑 좌측 4구 + 싱크대 밑 우측 2구 비상전원)
+outlet(cookX,0.35,0.006); label('2구 콘센트',cookX,0.45,0.08,'dim');
+outlet(sinkX-0.30,0.35,0.006); outlet(sinkX-0.16,0.35,0.006);
+label('싱크 밑 4구 (우측 2구 인덕션 전용)',sinkX-0.23,0.48,0.08,'dim');
+outlet(sinkX+0.22,0.35,0.006); label('2구 콘센트 (비상전원)',sinkX+0.22,0.45,0.08,'dim');
+outlet((IX0+C)/2,0.25,LEGZ1-0.002,null,Math.PI); label('내부 매립 2구 콘센트 for 로청',(IX0+C)/2,0.36,LEGZ1-0.08,'dim');
 label('깊이 650',L-0.15,H+0.08,D1/2,'dim');
 label('싱크대 폭 3050',L/2,0.05,D1+0.15,'dim');
 label('아일랜드 3150',C+0.15,0.05,LEGZ1-0.2,'dim');
